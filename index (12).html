@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مسیر امن سگ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+--bg:#faf5ec; --card:#ffffff; --ink:#2f2a24; --muted:#8a8175;
+--green:#3f7d4e; --green-soft:#e8f2e6; --orange:#e2761b; --red:#c4382f;
+--chip:#f2ece1; --line:#e6ddd0;
+}
+html.dark{
+--bg:#22201d; --card:#2d2a26; --ink:#f4efe7; --muted:#a79f93;
+--green:#6cc07a; --green-soft:#2b3a2c; --orange:#f0913a; --red:#e2604f;
+--chip:#38342e; --line:#3c3833;
+}
+html.cb{--green:#1f6fb2; --green-soft:#e2eef8; --orange:#7b3fa0; --red:#b8531a;}
+html.dark.cb{--green:#6fb8f0; --green-soft:#20303c; --orange:#c58fe8; --red:#f0873a;}
+html.a11y .btn{padding:22px;font-size:19px}
+html.a11y .grid .btn{font-size:17px;padding:20px 8px}
+html.a11y .chip{font-size:14px;padding:5px 12px}
+html.a11y small.hint{font-size:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--ink);
+ transition:background .25s,color .25s;padding-bottom:8px}
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;
+ position:sticky;top:0;z-index:600;box-shadow:0 2px 10px #0002}
+header .logo{font-size:22px}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1}
+header button{background:#ffffff2e;border:0;color:#fff;font-size:18px;border-radius:50%;
+ width:36px;height:36px;cursor:pointer}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:60px;z-index:590}
+nav button{flex:1;padding:12px 2px;border:0;background:none;font-size:12.5px;color:var(--muted);
+ font-family:inherit;cursor:pointer;font-weight:600}
+nav button.on{color:var(--green);box-shadow:inset 0 -3px 0 var(--green)}
+section{display:none;padding:14px}
+section.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;
+ box-shadow:0 2px 12px #0000000f;border:1px solid var(--line)}
+.hero{display:flex;align-items:center;gap:12px}
+.hero .avatar{font-size:40px}
+.hero b{font-size:18px;display:block}
+.hero small{color:var(--muted);font-size:13px}
+.chip{display:inline-block;background:var(--chip);color:var(--muted);border-radius:20px;
+ padding:3px 9px;font-size:11px;margin:2px 3px 0 0}
+.status{padding:7px 12px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.ok{background:var(--green-soft);color:var(--green)}
+.bad{background:var(--red);color:#fff}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:16px;font-size:17px;
+ font-family:inherit;font-weight:700;color:#fff;cursor:pointer;margin-bottom:10px}
+.btn.go{background:var(--green);font-size:19px;padding:20px}
+.btn.org{background:var(--orange)}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;
+ font-size:15px;font-family:inherit;background:var(--card);color:var(--ink)}
+#map{height:52vh;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+#alert{display:none;background:var(--red);color:#fff;border-radius:16px;padding:14px;
+ margin-bottom:12px;font-weight:600;line-height:1.7}
+#alert .btn{margin-top:10px;margin-bottom:0}
+.poi{font-size:16px;text-align:center;line-height:1.2}
+.mini{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px}
+.mini:first-of-type{border-top:0;margin-top:6px}
+.mini b{font-size:15px}
+small.hint{color:var(--muted);font-size:12px;line-height:1.7;display:block;margin-top:8px}
+#welcome{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;
+ flex-direction:column;justify-content:center;padding:28px 22px;overflow-y:auto}
+#welcome.hide{display:none}
+#welcome .wslide{display:none;background:var(--card);border-radius:22px;padding:22px;
+ border:1px solid var(--line);box-shadow:0 8px 30px #00000014;max-width:640px;margin:0 auto;width:100%}
+#welcome .wslide.on{display:block}
+#welcome h2{font-size:21px;margin:14px 0 8px;text-align:center;line-height:1.5}
+#welcome p{color:var(--muted);line-height:2;text-align:center;font-size:15px;margin:0}
+#welcome > div:last-of-type{max-width:640px;margin:14px auto 0;width:100%}
+.wdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin:0 4px}
+.wdot.on{background:var(--green);width:22px;border-radius:6px}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+<span class="logo">🐕</span><h1>مسیر امن سگ</h1>
+<button id="theme" title="روز / شب" aria-label="تغییر حالت روز و شب">🌙</button>
+<button id="cbmode" title="حالت کوررنگی" aria-label="حالت کوررنگی">👁️</button>
+<button id="a11y" title="حالت نابینا" aria-label="حالت نابینا: هشدار صوتی و دکمه‌های بزرگ">🔊</button>
+</header>
+<div id="live" role="status" aria-live="assertive"></div>
+<nav>
+<button class="on" data-t="map" aria-label="نقشه">نقشه</button>
+<button data-t="dog" aria-label="سگ من">سگ من</button>
+<button data-t="owner" aria-label="من">من</button>
+<button data-t="sos" aria-label="اضطراری">اضطراری</button>
+<button data-t="learn" aria-label="دانستنی">دانستنی</button>
+</nav>
+
+<div id="welcome">
+  <div class="wslide">
+    <div style="font-size:56px;text-align:center;margin-top:26px">🐕‍🦺</div>
+    <h2>قبل از هر قدم، این اپ کنارت است</h2>
+    <p>نقشه‌ی محله‌ی خودت را ببین و بدان کجا سگ آزاد یا پرخاشگر گزارش شده است. سگت را امن بیرون ببر.</p>
+  </div>
+  <div class="wslide">
+    <div style="font-size:56px;text-align:center;margin-top:26px">🟢</div>
+    <h2>مسیر امنت را پیدا کن</h2>
+    <p>وقتی خطری نزدیک باشد، اپ هشدار می‌دهد و یک مسیر سبز جایگزین پیشنهاد می‌کند تا از آن دور بمانی.</p>
+  </div>
+  <div class="wslide">
+    <div style="font-size:56px;text-align:center;margin-top:26px">🤝</div>
+    <h2>هر کسی که سگ دارد، کمک می‌کند</h2>
+    <p>هر گزارش تو، محله را برای همه امن‌تر می‌کند. همین حالا چند قدم امتحان کن.</p>
+  </div>
+  <div class="wslide">
+    <div style="font-size:56px;text-align:center;margin-top:26px">🔊</div>
+    <h2>این اپ برای همه است</h2>
+    <p>حتی اگر صفحه را نمی‌بینید. با دکمه‌ی 🔊 بالای اپ، همه‌ی هشدارها با صدا گفته می‌شوند و گوشی با لرزش خبر می‌دهد: یک لرزش برای خطر دور، سه لرزش برای خطر نزدیک.</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+    <button class="btn go" style="margin:0" onclick="nextSlide()" id="wbtn">بعدی ›</button>
+    <button class="btn ghost" style="margin:0;width:auto;padding:16px 18px" onclick="closeWelcome()">رد کن</button>
+  </div>
+  <div style="text-align:center;margin-top:12px">
+    <span class="wdot on"></span><span class="wdot"></span><span class="wdot"></span><span class="wdot"></span>
+  </div>
+</div>
+
+<section id="map-s" class="on">
+<div class="card hero">
+<img id="chero" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:none">
+<span class="avatar" id="cav">🐕</span>
+<div style="flex:1">
+<b id="cname">سگ شما</b>
+<small id="cinfo">پروفایل را در تب «سگ من» کامل کنید</small>
+</div>
+<div id="cstatus" class="status ok">مسیر امن</div>
+</div>
+<button class="btn go" id="walkBtn" aria-label="شروع قدم زدن">👣 شروع قدم‌زدن</button>
+<button class="btn" id="greenBtn" aria-label="نشان دادن مسیر سبز جایگزین" style="background:var(--green)">🟢 نشان دادن مسیر سبز جایگزین</button>
+<div id="alert"></div>
+<div id="map"></div>
+<small class="hint">نقطه‌ی خطر: روی نقشه انگشت بزنید. گزارش‌ها فعلاً روی همین گوشی ذخیره می‌شوند.</small>
+<button class="btn org" id="report" aria-label="گزارش سگ خطرناک در موقعیت فعلی من" style="margin-top:10px">⚠️ گزارش سگ خطرناک در موقعیت فعلی من</button>
+</section>
+
+<section id="dog-s">
+<label>عکس سگ (اختیاری)</label>
+<div class="card hero" style="margin:0 0 6px">
+  <img id="dphoto" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:none">
+  <span class="avatar" id="davatar">🐕</span>
+  <div style="flex:1;display:flex;gap:8px">
+    <button class="btn ghost" style="margin:0;padding:11px;font-size:14px" onclick="document.getElementById('dimg').click()">🖼️ انتخاب عکس</button>
+    <button class="btn ghost" id="rmphoto" style="margin:0;padding:11px;font-size:14px;display:none" onclick="removePhoto()">حذف</button>
+  </div>
+</div>
+<input type="file" id="dimg" accept="image/*" style="display:none">
+<label>نام سگ</label><input id="dname">
+<label>نژاد</label><input id="dbreed">
+<label>سن (سال)</label><input id="dage" type="number" min="0">
+<label>اندازه</label>
+<select id="dsize"><option>کوچک</option><option>متوسط</option><option>بزرگ</option></select>
+<label>اخلاق</label>
+<select id="dtemp">
+<option>آرام و دوستانه</option><option>ترسو</option>
+<option>با سگ‌های دیگر مشکل دارد</option><option>پرخاشگر</option>
+</select>
+<label>توضیحات (آسیب‌دیده؟ واکسن؟)</label><textarea id="dnote" rows="3"></textarea>
+<button class="btn go" onclick="saveProfile()">ذخیره</button>
+
+<div class="card" style="margin-top:14px">
+<b>یادآورها</b>
+<small class="hint">تاریخ‌ها را وارد کنید تا اپ چند روز قبل خبر بدهد.</small>
+<label>واکسن بعدی</label><input id="rVac" type="date">
+<label>قرص ضد انگل بعدی</label><input id="rWorm" type="date">
+<label>آرایش / کوتاه کردن مو</label><input id="rGroom" type="date">
+<button class="btn ghost" style="margin-top:12px;padding:12px" onclick="saveRem()">ذخیره‌ی یادآورها</button>
+<div id="remList" style="margin-top:8px"></div>
+</div>
+</section>
+
+<section id="owner-s">
+<label>چه کسی سگ را بیرون می‌برد؟</label>
+<select id="otype"><option>بزرگسال</option><option>نوجوان</option><option>کودک</option></select>
+<label>شماره اضطراری</label><input id="onum" value="112">
+<label>شماره تماس یک نفر مورد اعتماد</label><input id="ofriend" type="tel">
+<button class="btn go" onclick="saveProfile()">ذخیره</button>
+<div class="card" id="safetyTip"></div>
+</section>
+
+<section id="sos-s">
+<div class="card" id="emergGuide" style="border:2px solid var(--red)">
+<small class="hint" style="margin:0 0 4px">برای همین لحظه نگه داشته شده — بدون نیاز به اینترنت</small>
+<div id="emergGuideBody"></div>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<small class="hint" style="margin:0 0 6px"><b>این اپ مشاور حقوقی نیست.</b> قانون هر کشور فرق دارد. برای مورد خودتان با کارشناس حقوقی یا بیمه‌ی خودتان مشورت کنید.</small>
+<b>بعد از حادثه — چک‌لیست</b>
+<ol style="margin:8px 0 0;padding-inline-start:20px;line-height:2;font-size:14px">
+<li>عکس از جراحت سگ خودتان و خودتان بگیرید.</li>
+<li>از پلیس گزارش رسمی بگیرید و شماره‌ی پرونده را نگه دارید.</li>
+<li>نام، آدرس و شماره‌ی صاحب سگ مهاجم را بگیرید.</li>
+<li>شماره‌ی شاهدها را بگیرید.</li>
+<li>همه‌ی صورت‌حساب‌های دامپزشک و رسیدها را نگه دارید.</li>
+<li>به بیمه‌ی خودتان اطلاع بدهید.</li>
+<li>محل را در همین اپ گزارش کنید تا یک نفر دیگر آسیب نبیند.</li>
+</ol>
+<small class="hint">این چک‌لیست در بیشتر کشورها یکی است، ولی مقررات بیمه و شکایت در هر جا فرق دارد.</small>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<b>کشور و مرجع رسمی</b>
+<label style="margin-top:8px">کشورت را انتخاب کن</label>
+<select id="country">
+<option value="nl">هلند</option>
+<option value="de">آلمان</option>
+<option value="other">کشور دیگر</option>
+</select>
+<div id="lawbox" style="margin-top:10px"></div>
+<small class="hint">اپ خودش حکم نمی‌دهد؛ فقط تو را به مرجع رسمی خودت وصل می‌کند. برای هلند، سایت دولت و بیمه‌ی مسئولیت خانگی.</small>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<b>گزارش حادثه (برای بیمه)</b>
+<small class="hint">اگر سگی به شما یا سگتان حمله کرد، اینجا ثبت کنید. اپ یک خلاصه‌ی مرتب می‌سازد که می‌توانید به بیمه نشان دهید.</small>
+<label>تاریخ حادثه</label><input id="iDate" type="date">
+<label>محل حادثه</label><input id="iPlace" placeholder="مثلاً خیابان، محله">
+<label>چه اتفاقی افتاد؟</label><textarea id="iWhat" rows="3" placeholder="سگ بدون قلاده، حمله به سگ من، جراحت پا"></textarea>
+<label>نام و شماره‌ی صاحب سگ مهاجم (اگر معلوم شد)</label><input id="iOwner">
+<label>هزینه‌ی تقریبی دامپزشک (یورو)</label><input id="iCost" type="number" min="0">
+<label>شماره‌ی پرونده‌ی پلیس (اگر گرفتید)</label><input id="iCase">
+<button class="btn ghost" style="margin:14px 0 6px;padding:13px" onclick="saveInc()">ذخیره‌ی گزارش</button>
+<div id="incList" style="margin-top:6px"></div>
+<div id="incSum" style="margin-top:12px"></div>
+<small class="hint">هیچ چیزی به جایی فرستاده نمی‌شود؛ گزارش‌ها فقط روی همین گوشی می‌مانند.</small>
+</div>
+<a class="btn red" id="call" aria-label="تماس اضطراری" onclick="buzz([300,100,300,100,300]);say('تماس اضطراری')" style="text-align:center;text-decoration:none;line-height:1.4">📞 تماس اضطراری</a>
+<button class="btn org" onclick="shareLoc()">📍 ارسال موقعیت من به فرد مورد اعتماد</button>
+<div class="card"><small class="hint">این برنامه خودکار به پلیس وصل نمی‌شود؛ این دکمه شماره‌ی اضطراری گوشی را می‌گیرد.</small></div>
+</section>
+
+<section id="learn-s">
+<div class="card">
+<b>دانستنی‌های سگ</b>
+<small class="hint">سه بخش: شناخت سگ، غذا و تغذیه، سلامت. تا وقتی منبع معتبری برای هر کارت نیامده، جایش خالی می‌ماند. هیچ متنی از خودمان ساخته نمی‌شود، چون اطلاعات نادرست در موضوع سلامت سگ می‌تواند آسیب بزند.</small>
+</div>
+<div class="card">
+<b style="color:var(--green)">🐶 شناخت سگ</b>
+<div class="mini"><b>شناخت نژاد سگ شما</b>
+<small class="hint">نژادی که در «سگ من» نوشتید اینجا نشان داده می‌شود. پروفایل نژاد فقط راهنماست، نه سرنوشت: دو سگ از یک نژاد می‌توانند کاملاً فرق داشته باشند. آنچه خودتان ثبت کرده‌اید بر توصیه‌ها مقدم است.</small>
+<div id="breedbox" class="card" style="margin-top:10px;background:var(--chip);border:0">
+<small class="hint">نام نژاد را در تب «سگ من» بنویسید تا اینجا مشخص شود.</small></div>
+</div>
+<div class="mini"><b>اگر سگ آزاد به شما نزدیک شد</b>
+<small class="hint">همین راهنما در تب «اضطراری» هم هست، تا در لحظه‌ی برخورد فوری در دید باشد.</small>
+<div id="learnGuide" style="margin-top:8px"></div>
+<small class="hint">این متن از تجربه‌ی عمومی نوشته شده، ولی هنوز منبع رسمی برایش اضافه نشده است.</small>
+</div>
+<div class="mini"><b>زبان بدن سگ</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+<div class="mini"><b>چطور سگ خود را بهتر بشناسیم</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+<div class="mini"><b>آشنایی تدریجی با سگ‌های دیگر</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+</div>
+<div class="card">
+<b style="color:var(--orange)">🍖 غذا و تغذیه</b>
+<div class="mini"><b>چه چیزی سگ نباید بخورد</b><small class="hint">متن از منبع معتبر در انتظار — مهم‌ترین بخش این دسته.</small></div>
+<div class="mini"><b>مقدار غذا بر اساس وزن و سن</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+<div class="mini"><b>آب و عادت‌های روزانه</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+</div>
+<div class="card">
+<b style="color:var(--red)">🩺 سلامت</b>
+<div class="card" style="background:var(--chip);border:0;margin-top:10px">
+<small class="hint" style="margin:0"><b>این اپ دامپزشک نیست.</b> تشخیص و درمان را به دامپزشک بسپارید. اینجا فقط می‌گویید چه می‌بینید و اپ می‌گوید چقدر فوری است، نه اینکه چه دارویی بدهید.</small>
+</div>
+<div class="mini"><b>راهنمای علائم — چقدر فوری است؟</b>
+<small class="hint">چه چیزی می‌بینید؟ یکی را انتخاب کنید تا سطح فوریت را ببینید.</small>
+<select id="sym" style="margin-top:8px">
+<option value="">— انتخاب علامت —</option>
+<option value="low">لکه سیاه یا جای بی‌مو روی پوست</option>
+<option value="low">خارش پوست یا سگ خود را می‌خاراند</option>
+<option value="low">کمی بی‌حالی در یک روز</option>
+<option value="mid">استفراغ یک یا دو بار</option>
+<option value="mid">نخوردن غذا بیش از یک روز</option>
+<option value="mid">اسهال بدون خون</option>
+<option value="high">استفراغ پشت‌سرهم یا استفراغ زرد مکرر</option>
+<option value="high">خون در مدفوع یا استفراغ</option>
+<option value="high">نفس سخت یا تشنج</option>
+<option value="high">بلعیدن شیء، شکلات، پیاز یا انگور</option>
+</select>
+<div id="symbox" style="margin-top:10px"></div>
+</div>
+<div class="mini"><b>پرونده‌ی عکس سگ</b>
+<small class="hint">عکس از پوست، لکه یا زخم بگیرید تا تغییرات را در هفته‌ها ببینید و به دامپزشک نشان دهید. عکس‌ها فقط روی همین گوشی ذخیره می‌شوند.</small>
+<button class="btn ghost" style="margin:10px 0 4px;padding:12px" onclick="document.getElementById('himg').click()">📷 افزودن عکس با تاریخ</button>
+<input type="file" id="himg" accept="image/*" capture="environment" style="display:none">
+<div id="hlist"></div>
+</div>
+<div class="mini"><b>واکسن‌ها و وقت‌های مراجعه</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+<div class="mini"><b>پیشگیری: انگل، وزن، پوست و مو</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+<div class="mini"><b>گرمای تابستان و سردی زمستان</b><small class="hint">متن از منبع معتبر در انتظار.</small></div>
+</div>
+<div class="card">
+<b>بخش‌های بعدی</b>
+<small class="hint">جای تبلیغ دامپزشکان و فروشگاه‌ها هم در اپ در نظر گرفته شده است. آن بخش وقتی فعال می‌شود که با صاحب هر مکان توافق شده باشد — همان مدل خاموش و فعال که در نقشه دیدید.</small>
+</div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t+'-s').classList.add('on');
+  if(b.dataset.t=='map')setTimeout(()=>map.invalidateSize(),120);
+  if(b.dataset.t=='sos')say('راهنمای برخورد با سگ آزاد در بالای صفحه است. برای تماس اضطراری، دکمه‌ی قرمز را بزنید.');
+});
+// ---- حالت روز و شب ----
+if(localStorage.getItem('theme')=='dark')document.documentElement.classList.add('dark');
+if(localStorage.getItem('cb')=='1')document.documentElement.classList.add('cb');
+if(localStorage.getItem('a11y')=='1')document.documentElement.classList.add('a11y');
+$('theme').onclick=()=>{
+  const d=document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme',d?'dark':'light');
+  $('theme').textContent=d?'☀️':'🌙';
+  if(typeof restyle==='function')restyle();
+  setTimeout(()=>map.invalidateSize(),120);
+};
+$('theme').textContent=document.documentElement.classList.contains('dark')?'☀️':'🌙';
+// ---- حالت کوررنگی ----
+$('cbmode').style.opacity=document.documentElement.classList.contains('cb')?'1':'.55';
+$('cbmode').onclick=()=>{
+  const on=document.documentElement.classList.toggle('cb');
+  localStorage.setItem('cb',on?'1':'0');
+  $('cbmode').style.opacity=on?'1':'.55';
+  draw();
+  if(on)alert('حالت کوررنگی روشن شد:\\n\\nخطر = نارنجی تیره\\nمسیر امن = آبی\\nکارگاه = بنفش\\n\\nعلاوه بر رنگ، آیکون‌ها و متن هم فرقشان را نشان می‌دهند.');
+};
+// ---- حالت نابینا: صدا، لرزش، دکمه‌های بزرگ ----
+function say(txt){
+  if(localStorage.getItem('a11y')!='1'||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='fa-IR';u.rate=.95;speechSynthesis.speak(u)}catch(e){}
+}
+function anon(txt){const l=$('live');if(l){l.textContent='';setTimeout(()=>l.textContent=txt,40)}}
+function buzz(p){if(localStorage.getItem('a11y')=='1'&&navigator.vibrate)navigator.vibrate(p)}
+$('a11y').onclick=()=>{
+  const on=document.documentElement.classList.toggle('a11y');
+  localStorage.setItem('a11y',on?'1':'0');
+  $('a11y').style.opacity=on?'1':'.55';
+  say(on?'حالت نابینا روشن شد. هشدارها با صدا گفته می‌شوند.':'حالت نابینا خاموش شد.');
+  alert(on?'حالت نابینا روشن شد:\\n\\n• همه‌ی هشدارها با صدا گفته می‌شوند\\n• گوشی می‌لرزد: یک لرزش = خطر دور، سه لرزش = خطر نزدیک، لرزش ممتد = اضطراری\\n• دکمه‌ها بزرگ‌تر می‌شوند':'حالت نابینا خاموش شد.');
+};
+$('a11y').style.opacity=localStorage.getItem('a11y')=='1'?'1':'.55';
+// ---- صفحه‌ی خوش‌آمد ----
+let ws=0;
+function welcome(){
+  if(localStorage.getItem('seen')=='1'){$('welcome').classList.add('hide');return}
+  ws=0;paint();
+}
+function paint(){
+  document.querySelectorAll('#welcome .wslide').forEach((s,i)=>s.classList.toggle('on',i==ws));
+  document.querySelectorAll('.wdot').forEach((d,i)=>d.classList.toggle('on',i==ws));
+  $('wbtn').textContent=(ws==3?'شروع کنیم ✔':'بعدی ›');
+}
+function nextSlide(){if(ws<3){ws++;paint()}else closeWelcome()}
+function closeWelcome(){localStorage.setItem('seen','1');$('welcome').classList.add('hide')}
+// ---- پروفایل ----
+const ids=['dname','dbreed','dage','dsize','dtemp','dnote','otype','onum','ofriend'];
+function showPhoto(src){
+  if(!src){$('dphoto').style.display='none';$('davatar').style.display='inline';$('rmphoto').style.display='none';return}
+  $('dphoto').src=src;$('dphoto').style.display='inline';$('davatar').style.display='none';$('rmphoto').style.display='inline';
+}
+function removePhoto(){localStorage.removeItem('dogphoto');showPhoto(null);card()}
+$('dimg').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!confirm('این عکس را برای پروفایل '+($('dname').value||'سگ شما')+' تأیید می‌کنی؟'))return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas'),S=160;
+      c.width=S;c.height=S;const g=c.getContext('2d');
+      const k=Math.min(im.width,im.height);
+      g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);
+      const out=c.toDataURL('image/jpeg',.8);
+      try{localStorage.setItem('dogphoto',out)}catch(err){alert('حافظه‌ی گوشی پر است.')}
+      showPhoto(out);card();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+};
+function loadProfile(){const p=JSON.parse(localStorage.profile||'{}');ids.forEach(i=>{if(p[i]!==undefined)$(i).value=p[i]});card();tips();phone();
+  showPhoto(localStorage.getItem('dogphoto'));welcome()}
+function saveProfile(){const p={};ids.forEach(i=>p[i]=$(i).value);localStorage.profile=JSON.stringify(p);card();tips();phone();breedBox();alert('ذخیره شد ✅')}
+function phone(){$('call').href='tel:'+$('onum').value}
+function card(){
+  const ph=localStorage.getItem('dogphoto');
+  if(ph){$('chero').src=ph;$('chero').style.display='inline';$('cav').style.display='none'}
+  else{$('chero').style.display='none';$('cav').style.display='inline'}
+  if($('dname').value){
+    $('cname').textContent=$('dname').value;
+    $('cinfo').textContent=[$('dbreed').value,$('dsize').value,$('dtemp').value].filter(Boolean).join(' • ');
+  }
+}
+function tips(){
+  let t=[];
+  if($('otype').value=='کودک')t.push('کودک نباید سگ پرخاشگر یا بزرگ را تنها ببرد؛ مسیر امن‌تر و همراه بزرگسال توصیه می‌شود.');
+  if($('dtemp').value=='پرخاشگر')t.push('سگ شما پرخاشگر ثبت شده؛ از مسیرهای شلوغ و پارک سگ‌ها دوری کنید و از قلاده کوتاه استفاده کنید.');
+  if($('dtemp').value=='با سگ‌های دیگر مشکل دارد')t.push('از نقاط ثبت‌شده سگ دیگر فاصله بگیرید و مسیر کم‌رفت‌وآمد را انتخاب کنید.');
+  if($('dsize').value=='کوچک')t.push('سگ کوچک در برابر حمله آسیب‌پذیرتر است؛ حساسیت هشدار بیشتر شد.');
+  $('safetyTip').innerHTML=t.length?'<b>توصیه‌های ایمنی</b><br>'+t.join('<br>'):'پروفایل را کامل کنید تا توصیه‌های ایمنی ببینید.';
+}
+// ---- راهنمای اضطراری ----
+const EMERG_GUIDE='<b>اگر سگ آزاد به شما نزدیک شد</b>'
+ +'<ol style="margin:8px 0 0;padding-inline-start:20px;line-height:2;font-size:14px">'
+ +'<li>نایستید و به سگ نگاه خیره نکنید؛ خیره شدن تهدید حساب می‌شود.</li>'
+ +'<li>فرار نکنید و جیغ نزنید؛ دویدن، سگ را دنبال می‌کند.</li>'
+ +'<li>سگ خودتان را نزدیک خودتان و کوتاه نگه دارید، ولی بلندش نکنید.</li>'
+ +'<li>به‌آرامی عقب بروید و از جسمی مثل درِ ماشین یا نیمکت بین خودتان و او استفاده کنید.</li>'
+ +'<li>با صدای آرام و کوتاه دستور بدهید و از او دور شوید.</li>'
+ +'<li>اگر حمله شد: به سر و پاهای سگ مهاجم دست نزنید؛ از پشت به بالا نگیرید.</li>'
+ +'<li>بعد از هر حادثه، محل را در اپ گزارش کنید و به دامپزشک زنگ بزنید.</li>'
+ +'</ol>';
+// ---- منابع حقوقی ----
+const LAW={
+ nl:{n:'هلند',src:'Rijksoverheid — قوانین و مسئولیت صاحب حیوان',
+     q:'https://www.google.com/search?q=Rijksoverheid+huisdier+schade+aansprakelijkheid+wettelijke+regels'},
+ de:{n:'آلمان',src:'Bundesministerium der Justiz — قوانین مربوط به حیوانات',
+     q:'https://www.google.com/search?q=Tierhalter+Haftung+Schaden+Gesetz+Deutschland'},
+ other:{n:'کشور دیگر',src:'قانون حیوانات و مسئولیت صاحب حیوان در کشور خودت',
+     q:'https://www.google.com/search?q=dog+owner+liability+animal+injury+law'}
+};
+function drawLaw(){
+  const k=$('country').value,L=LAW[k];
+  $('lawbox').innerHTML='<b>'+L.n+'</b><br><small class="hint" style="margin:6px 0 10px;display:block">'+L.src+'</small>'
+   +'<a class="btn ghost" style="text-align:center;text-decoration:none;padding:13px" target="_blank" rel="noopener" href="'+L.q+'">🔍 جستجوی مرجع رسمی '+L.n+'</a>'
+   +'<small class="hint">توجه: جستجوی گوگل ممکن است به وبلاگ یا حرف شخصی برسد. فقط سایت رسمی و بیمه‌ی خودت معتبر است.</small>';
+  localStorage.setItem('country',k);
+}
+$('country').onchange=drawLaw;
+// ---- گزارش حادثه ----
+const INC=[['iDate','تاریخ'],['iPlace','محل'],['iWhat','شرح'],['iOwner','صاحب سگ مهاجم'],['iCost','هزینه دامپزشک'],['iCase','شماره پرونده']];
+function incs(){return JSON.parse(localStorage.getItem('incidents')||'[]')}
+function saveInc(){
+  const o={};INC.forEach(([id])=>{o[id]=$(id).value.trim()});
+  if(!o.iDate&&!o.iWhat&&!o.iPlace)return alert('حداقل تاریخ و شرح حادثه را بنویسید.');
+  o.t=Date.now();
+  const a=incs();a.push(o);localStorage.setItem('incidents',JSON.stringify(a));
+  INC.forEach(([id])=>{if(id!='iDate')$(id).value=''});
+  drawInc();say('گزارش حادثه ذخیره شد.');
+}
+function delInc(i){const a=incs();a.splice(i,1);localStorage.setItem('incidents',JSON.stringify(a));drawInc()}
+function summary(i){
+  const a=incs(),o=a[i];
+  const lines=[['تاریخ',o.iDate],['محل',o.iPlace],['شرح',o.iWhat],['صاحب سگ مهاجم',o.iOwner],
+    ['هزینه دامپزشک',o.iCost?o.iCost+' یورو':''],['شماره پرونده پلیس',o.iCase]]
+    .filter(r=>r[1]).map(r=>'• '+r[0]+': '+r[1]).join('\n');
+  const txt='گزارش حادثه\n'+lines+'\n\nسگ: '+($('dname').value||'')+'\nتهیه‌شده با اپ مسیر امن سگ';
+  if(navigator.share)navigator.share({text:txt});
+  else prompt('این خلاصه را کپی کنید و به بیمه بدهید:',txt);
+}
+function drawInc(){
+  const a=incs(),l=$('incList');
+  l.innerHTML=a.length?a.map((o,i)=>'<div style="padding:9px 0;border-top:1px solid var(--line)">'
+    +'<div style="display:flex;gap:8px;align-items:center"><b style="font-size:14px;flex:1">'+(o.iDate||new Date(o.t).toLocaleDateString('fa'))+' — '+(o.iPlace||'بدون محل')+'</b>'
+    +'<span style="color:var(--muted);font-size:12px">'+(o.iCost?o.iCost+' €':'')+'</span></div>'
+    +'<div style="display:flex;gap:8px;margin-top:8px">'
+    +'<button class="btn ghost" style="margin:0;padding:9px;font-size:13px" onclick="summary('+i+')">📋 خلاصه برای بیمه</button>'
+    +'<button class="btn ghost" style="margin:0;width:auto;padding:9px 12px;font-size:13px" onclick="delInc('+i+')">حذف</button>'
+    +'</div></div>').join(''):'<small class="hint">هنوز حادثه‌ای ثبت نشده.</small>';
+  const total=a.reduce((s,o)=>s+(+o.iCost||0),0);
+  $('incSum').innerHTML=a.length?'<small class="hint">جمع هزینه‌های ثبت‌شده: <b>'+total+' یورو</b> در '+a.length+' حادثه.</small>':'';
+}
+// ---- یادآورها ----
+const REM=[['rVac','واکسن'],['rWorm','ضد انگل'],['rGroom','آرایش']];
+function remDays(d){return Math.ceil((new Date(d+'T00:00:00')-new Date())/86400000)}
+function saveRem(){
+  const o={};REM.forEach(([id])=>{if($(id).value)o[id]=$(id).value});
+  localStorage.setItem('rem',JSON.stringify(o));drawRem();alert('یادآورها ذخیره شد ✅');
+}
+function drawRem(){
+  const o=JSON.parse(localStorage.getItem('rem')||'{}');
+  REM.forEach(([id])=>{if(o[id])$(id).value=o[id]});
+  const rows=REM.filter(([id])=>o[id]).map(([id,name])=>{
+    const d=remDays(o[id]);
+    const col=d<0?'var(--muted)':d<=7?'var(--orange)':'var(--green)';
+    const txt=d<0?('گذشته: '+Math.abs(d)+' روز'):d===0?'همین امروز':(d+' روز مانده');
+    return '<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line)">'
+      +'<b style="font-size:14px;flex:1">'+name+'</b>'
+      +'<span style="color:'+col+';font-weight:700;font-size:13px">'+txt+'</span></div>';
+  });
+  $('remList').innerHTML=rows.length?rows.join(''):'<small class="hint">هنوز یادآوری ثبت نشده.</small>';
+  const soon=REM.filter(([id])=>o[id]&&remDays(o[id])<=7&&remDays(o[id])>=0);
+  if(soon.length)setTimeout(()=>say('یادآوری: '+soon.map(([id,n])=>n).join(' و ')+' نزدیک است.'),1200);
+}
+// ---- سلامت ----
+const LEVELS={
+ low:{c:'var(--green)',t:'🟢 کم‌خطر',m:'زیر نظر بگیر. اگر تا دو سه روز بهتر نشد، به دامپزشک نشان بده.'},
+ mid:{c:'var(--orange)',t:'🟠 متوسط',m:'امروز یا فردا با دامپزشک تماس بگیر و وضعیت را بگو.'},
+ high:{c:'var(--red)',t:'🔴 فوری',m:'همین حالا به دامپزشک زنگ بزن یا به کلینیک برو. این علامت را معطل نکن.'}
+};
+$('sym').onchange=e=>{
+  const v=e.target.value,b=$('symbox');
+  if(!v){b.innerHTML='';return}
+  const L=LEVELS[v];
+  b.innerHTML='<div style="background:'+L.c+';color:#fff;border-radius:14px;padding:12px">'
+   +'<b>'+L.t+'</b><br><span style="line-height:1.9">'+L.m+'</span></div>'
+   +'<small class="hint">این راهنما از منبع معتبر در انتظار است. تا آن وقت، این سطح فوریت فقط یک راهنمای کلی است، نه تشخیص.</small>';
+};
+function shots(){return JSON.parse(localStorage.getItem('dogshots')||'[]')}
+function drawShots(){
+  const a=shots(),l=$('hlist');
+  if(!a.length){l.innerHTML='<small class="hint">هنوز عکسی ذخیره نشده.</small>';return}
+  l.innerHTML=a.map((s,i)=>'<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">'
+   +'<img src="'+s.d+'" style="width:46px;height:46px;border-radius:10px;object-fit:cover">'
+   +'<small class="hint" style="margin:0;flex:1">'+new Date(s.t).toLocaleDateString('fa')+'</small>'
+   +'<button class="btn ghost" style="margin:0;width:auto;padding:8px 12px" onclick="delShot('+i+')">حذف</button></div>').join('');
+}
+function delShot(i){const a=shots();a.splice(i,1);localStorage.setItem('dogshots',JSON.stringify(a));drawShots()}
+$('himg').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas'),S=360;
+      const k=Math.min(im.width,im.height);c.width=S;c.height=S;
+      const g=c.getContext('2d');
+      g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);
+      const a=shots();a.push({t:Date.now(),d:c.toDataURL('image/jpeg',.7)});
+      try{localStorage.setItem('dogshots',JSON.stringify(a.slice(-12)))}catch(err){alert('حافظه‌ی گوشی پر است. چند عکس قدیمی را حذف کنید.')}
+      drawShots();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+};
+// ---- شناخت نژاد ----
+const BREED_FIELDS=[
+ ['گروه کاری','نگهبان، چوپان، شکارچی یا همراه'],
+ ['رفتار با کودکان','خوب، با احتیاط، یا مناسب نیست'],
+ ['رفتار با سگ‌های دیگر','اجتماعی، بی‌تفاوت، یا پرخاشگر'],
+ ['نیاز به ورزش','کم، متوسط، زیاد'],
+ ['اندازه و وزن معمول','—'],
+ ['نیاز به آموزش','کم یا زیاد، و چه نوع آموزشی'],
+ ['تحمل گرما و سرما','حساس یا مقاوم'],
+ ['مراقبت مو و آرایش','چند بار در هفته']
+];
+function breedBox(){
+  const name=$('dbreed').value.trim(), box=$('breedbox');
+  if(!name){
+    box.innerHTML='<small class="hint">نام نژاد را در تب «سگ من» بنویسید تا اینجا مشخص شود.</small>';
+    return;
+  }
+  let h='<b style="color:var(--green)">نژاد: '+name+'</b>'
+    +'<small class="hint">برای این نژاد هنوز منبع معتبری اضافه نشده. متن از منبع در انتظار.</small>';
+  h+='<div style="margin-top:8px">';
+  BREED_FIELDS.forEach(f=>{
+    h+='<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:flex-start">'
+      +'<b style="font-size:13.5px;min-width:115px">'+f[0]+'</b>'
+      +'<small class="hint" style="margin:0;flex:1">ثبت نشده</small></div>';
+  });
+  h+='</div>';
+  h+='<small class="hint">آنچه خودتان از سگ ثبت کرده‌اید ('+[$('dbreed').value,$('dsize').value,$('dtemp').value].filter(Boolean).join(' • ')+') بر این جدول مقدم است.</small>';
+  box.innerHTML=h;
+}
+// ---- نقشه ----
+const MAPBOX_TOKEN='pk.eyJ1IjoiYWYxMTM4Njg5IiwiYSI6ImNteG1rcDdiajBibWUyeHBleWt2ZzYyZWEifQ.uG89xREX_L_ddJ_6cNW6Nw';
+function dark(){return document.documentElement.classList.contains('dark')}
+function styleUrl(){
+  const s=dark()?'navigation-night-v1':'streets-v12';
+  return 'https://api.mapbox.com/styles/v1/mapbox/'+s+'/tiles/{z}/{x}/{y}?access_token='+MAPBOX_TOKEN}
+const map=L.map('map',{zoomControl:true,attributionControl:false}).setView([52.08,4.31],14);
+let tiles=L.tileLayer(styleUrl(),{tileSize:512,zoomOffset:-1,maxZoom:19}).addTo(map);
+function restyle(){map.removeLayer(tiles);tiles=L.tileLayer(styleUrl(),{tileSize:512,zoomOffset:-1,maxZoom:19}).addTo(map)}
+function dist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
+ const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// مکان‌های مفید — active:false یعنی خاموش تا توافق با صاحب مکان
+const POIS=[
+ {n:'کلینیک دامپزشکی',t:'vet',lat:52.0835,lng:4.3135,active:true},
+ {n:'فروشگاه حیوانات',t:'shop',lat:52.0805,lng:4.3060,active:true},
+ {n:'پارک سگ‌ها',t:'park',lat:52.0870,lng:4.3050,active:true},
+ {n:'کافه‌ی سگ‌دوست',t:'cafe',lat:52.0788,lng:4.3180,active:false}
+];
+const ICONS={vet:'🏥',shop:'🛍️',park:'🌳',cafe:'☕'};
+const LABELS={vet:'دامپزشک',shop:'فروشگاه',park:'پارک سگ',cafe:'کافه'};
+function poiLayer(){
+  const g=L.layerGroup();
+  POIS.forEach(p=>{
+    const dim=p.active?'':' filter:grayscale(1);opacity:.45;';
+    const icon=L.divIcon({className:'',html:'<div class="poi" style="'+dim+'">'+ICONS[p.t]+'</div>',
+      iconSize:[28,28],iconAnchor:[14,14]});
+    L.marker([p.lat,p.lng],{icon:icon}).addTo(g)
+     .bindPopup('<b>'+p.n+'</b><br><small>'+LABELS[p.t]+(p.active?'':' — هنوز فعال نشده')+'</small>');
+  });
+  return g;
+}
+map.createPane('pois');
+let pois=poiLayer().addTo(map);
+let reports=JSON.parse(localStorage.reports||'[]'),layer=L.layerGroup().addTo(map),me=null,first=true;
+function kindOf(t){return (t=='راه بسته / کارگاه')?'work':'danger'}
+function draw(){
+  layer.clearLayers();
+  const cs=getComputedStyle(document.documentElement);
+  reports.forEach(r=>{
+    const k=kindOf(r.type);
+    const c=k=='work'?cs.getPropertyValue('--orange').trim():cs.getPropertyValue('--red').trim();
+    L.circle([r.lat,r.lng],{radius:60,color:c,fillColor:c,fillOpacity:.28}).addTo(layer)
+     .bindPopup((k=='work'?'🚧 ':'⚠️ ')+r.type+'<br><small>'+new Date(r.t).toLocaleDateString('fa')+'</small><br><a href="#" onclick="del('+r.t+');return false">حذف</a>');
+  });
+}
+function del(t){reports=reports.filter(r=>r.t!=t);localStorage.reports=JSON.stringify(reports);draw()}
+function add(lat,lng){
+  const type=prompt('نوع خطر؟\n1 = سگ آزاد\n2 = سگ پرخاشگر\n3 = محل حمله قبلی\n4 = راه بسته / کارگاه','2');
+  if(!type)return;
+  reports.push({lat,lng,type:{1:'سگ آزاد',2:'سگ پرخاشگر',3:'محل حمله',4:'راه بسته / کارگاه'}[type]||'خطر',t:Date.now()});
+  localStorage.reports=JSON.stringify(reports);draw();
+}
+map.on('click',e=>add(e.latlng.lat,e.latlng.lng));
+$('report').onclick=()=>{me?add(me.lat,me.lng):alert('موقعیت شما هنوز مشخص نشده. اجازه‌ی GPS را بدهید.')};
+$('walkBtn').onclick=()=>{
+  if(!me)return alert('موقعیت هنوز مشخص نیست. اجازه‌ی GPS را بدهید.');
+  map.setView([me.lat,me.lng],17);
+  say('قدم‌زدن شروع شد.');
+  alert('قدم‌زدن شروع شد 👣\n\nاگر خطری نزدیک شود، بالای صفحه هشدار می‌آید.');
+};
+// ---- مسیر سبز ----
+let detourObj=null;
+function alertBox(msg){
+  const al=$('alert');al.style.display='block';
+  al.innerHTML='⚠️ '+msg+'<br><button class="btn" style="background:#fff;color:var(--red)" onclick="safeRoute()">🟢 نشان دادن مسیر سبز جایگزین</button>';
+}
+function setStatus(danger){
+  const s=$('cstatus');
+  s.textContent=danger?'خطر نزدیک':'مسیر امن';
+  s.className='status '+(danger?'bad':'ok');
+}
+function B(lat,lng){return {lat:+lat.toFixed(5),lng:+lng.toFixed(5)}}
+function safeRoute(){
+  if(!me){alert('موقعیت شما هنوز مشخص نیست. اجازه‌ی GPS را بدهید و چند ثانیه صبر کنید.');return}
+  const dest={lat:me.lat+0.0054,lng:me.lng};
+  const N=14,pts=[];
+  for(let i=0;i<=N;i++){
+    const p={lat:me.lat+(dest.lat-me.lat)*i/N,lng:me.lng+(dest.lng-me.lng)*i/N};
+    let off=0,best=0;
+    reports.forEach(r=>{
+      const d=dist(p,r);
+      if(d<300){const push=(1-d/300)*0.0005*(i%2?1:-1);if(Math.abs(push)>best){best=Math.abs(push);off=push}}
+    });
+    pts.push(B(p.lat,p.lng+off));
+  }
+  if(detourObj)map.removeLayer(detourObj);
+  const cs=getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+  let detour=L.polyline(pts.map(p=>[p.lat,p.lng]),{color:cs,weight:6,opacity:.9}).addTo(map);
+  detourObj=detour;
+  const url='https://router.project-osrm.org/route/v1/foot/'+pts.map(p=>p.lng+','+p.lat).join(';')+'?overview=full&geometries=geojson';
+  fetch(url).then(r=>r.json()).then(d=>{
+    if(d.code!=='Ok'||!d.routes||!d.routes[0])return;
+    const co=d.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+    map.removeLayer(detour);detourObj=null;
+    const core=getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+    const halo=document.documentElement.classList.contains('cb')?'#ffffff':'#8fe39a';
+    detourObj=L.polyline(co,{color:halo,weight:17,opacity:.5}).addTo(map);
+    L.polyline(co,{color:core,weight:7,opacity:1}).addTo(map);
+    const minn=reports.length?Math.round(Math.min(...co.map(c=>Math.min(...reports.map(r=>dist({lat:c[0],lng:c[1]},r)))))):999;
+    const al=$('alert');al.style.display='block';
+    say(minn<60?('مسیر سبز پیشنهاد شد. یک نقطه خطر در '+minn+' متری این مسیر است.'):'مسیر سبز امن است.');
+    al.innerHTML=(minn<60?'🟠 مسیر سبز پیشنهاد شده، ولی یک نقطه خطر در '+minn+' متری این مسیر است. با احتیاط بروید.'
+      :'🟢 مسیر سبز امن است. نزدیک‌ترین نقطه خطر '+minn+' متر از این مسیر فاصله دارد.')
+      +'<br><button class="btn" style="background:#fff;color:var(--green)" onclick="safeRoute()">🔄 مسیر سبز را دوباره حساب کن</button>';
+  }).catch(()=>{alertBox('مسیر سبز پیشنهاد شد، ولی محاسبه‌ی مسیر آنلاین ممکن نشد.')});
+  const all=[[me.lat,me.lng]];reports.forEach(r=>all.push([r.lat,r.lng]));
+  if(all.length>1)map.fitBounds(all,{padding:[40,40]});
+}
+$('greenBtn').onclick=safeRoute;
+function shareLoc(){
+  if(!me)return alert('موقعیت هنوز مشخص نیست.');
+  const url='https://maps.google.com/?q='+me.lat+','+me.lng,msg='کمک! موقعیت من: '+url;
+  if(navigator.share)navigator.share({text:msg});else prompt('این متن را کپی و ارسال کنید:',msg)
+}
+// ---- موقعیت ----
+let marker;
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{
+  me={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(!marker)marker=L.marker([me.lat,me.lng]).addTo(map).bindPopup('شما اینجایید');else marker.setLatLng([me.lat,me.lng]);
+  if(first){map.setView([me.lat,me.lng],16);first=false}
+  const radius=($('dsize').value=='کوچک'||$('dtemp').value=='پرخاشگر')?250:150;
+  const near=reports.filter(r=>dist(me,r)<radius).sort((a,b)=>dist(me,a)-dist(me,b))[0];
+  const al=$('alert');
+  if(near){const w=kindOf(near.type)=='work';
+    const d=Math.round(dist(me,near));
+    const msg=(w?'راه بسته در ':'خطر در ')+d+' متری: '+near.type;
+    alertBox(msg+'<br>'+(w?'این مسیر را ادامه ندهید و از راه دیگری بروید.':'مسیر دیگری انتخاب کنید و از دایره قرمز دور شوید.'));
+    anon(msg+'. '+(w?'این مسیر را ادامه ندهید.':'مسیر دیگری انتخاب کنید.'));
+    say(msg);
+    buzz(d<80?[500,150,500,150,500]:[400]);}
+  else{al.style.display='none';if(detourObj){map.removeLayer(detourObj);detourObj=null}}
+  setStatus(!!near);
+},e=>alert('برای هشدار مسیر، دسترسی به موقعیت را فعال کنید.'),{enableHighAccuracy:true});
+
+loadProfile();drawShots();drawRem();draw();
+$('emergGuideBody').innerHTML=EMERG_GUIDE;
+$('learnGuide').innerHTML=EMERG_GUIDE;
+const savedC=localStorage.getItem('country');if(savedC&&LAW[savedC])$('country').value=savedC;
+drawLaw();drawInc();breedBox();
+</script>
+</body>
+</html>
