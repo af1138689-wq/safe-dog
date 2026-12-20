@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="nl" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Veilige hondenroute</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+--bg:#faf5ec; --card:#ffffff; --ink:#2f2a24; --muted:#8a8175;
+--green:#3f7d4e; --green-soft:#e8f2e6; --orange:#e2761b; --red:#c4382f;
+--chip:#f2ece1; --line:#e6ddd0;
+}
+html.dark{
+--bg:#22201d; --card:#2d2a26; --ink:#f4efe7; --muted:#a79f93;
+--green:#6cc07a; --green-soft:#2b3a2c; --orange:#f0913a; --red:#e2604f;
+--chip:#38342e; --line:#3c3833;
+}
+html.cb{--green:#1f6fb2; --green-soft:#e2eef8; --orange:#7b3fa0; --red:#b8531a;}
+html.dark.cb{--green:#6fb8f0; --green-soft:#20303c; --orange:#c58fe8; --red:#f0873a;}
+html.a11y .btn{padding:22px;font-size:19px}
+html.a11y .grid .btn{font-size:17px;padding:20px 8px}
+html.a11y .chip{font-size:14px;padding:5px 12px}
+html.a11y small.hint{font-size:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--ink);
+ transition:background .25s,color .25s;padding-bottom:8px}
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;
+ position:sticky;top:0;z-index:600;box-shadow:0 2px 10px #0002}
+header .logo{font-size:22px}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1}
+header button{background:#ffffff2e;border:0;color:#fff;font-size:18px;border-radius:50%;
+ width:36px;height:36px;cursor:pointer}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:60px;z-index:590}
+nav button{flex:1;padding:12px 2px;border:0;background:none;font-size:12.5px;color:var(--muted);
+ font-family:inherit;cursor:pointer;font-weight:600}
+nav button.on{color:var(--green);box-shadow:inset 0 -3px 0 var(--green)}
+section{display:none;padding:14px}
+section.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;
+ box-shadow:0 2px 12px #0000000f;border:1px solid var(--line)}
+.hero{display:flex;align-items:center;gap:12px}
+.hero .avatar{font-size:40px}
+.hero b{font-size:18px;display:block}
+.hero small{color:var(--muted);font-size:13px}
+.chip{display:inline-block;background:var(--chip);color:var(--muted);border-radius:20px;
+ padding:3px 9px;font-size:11px;margin:2px 3px 0 0}
+.status{padding:7px 12px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.ok{background:var(--green-soft);color:var(--green)}
+.bad{background:var(--red);color:#fff}
+.warnchip{background:var(--orange);color:#fff}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:16px;font-size:17px;
+ font-family:inherit;font-weight:700;color:#fff;cursor:pointer;margin-bottom:10px}
+.btn.go{background:var(--green);font-size:19px;padding:20px}
+.btn.org{background:var(--orange)}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;
+ font-size:15px;font-family:inherit;background:var(--card);color:var(--ink)}
+#map{height:52vh;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+#alert{display:none;background:var(--red);color:#fff;border-radius:16px;padding:14px;
+ margin-bottom:12px;font-weight:600;line-height:1.7}
+#alert .btn{margin-top:10px;margin-bottom:0}
+.poi{font-size:16px;text-align:center;line-height:1.2}
+.mini{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px}
+.mini:first-of-type{border-top:0;margin-top:6px}
+.mini b{font-size:15px}
+small.hint{color:var(--muted);font-size:12px;line-height:1.7;display:block;margin-top:8px}
+#welcome{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;
+ flex-direction:column;justify-content:center;padding:28px 22px;overflow-y:auto}
+#welcome.hide{display:none}
+#welcome .wslide{display:none;background:var(--card);border-radius:22px;padding:22px;
+ border:1px solid var(--line);box-shadow:0 8px 30px #00000014;max-width:640px;margin:0 auto;width:100%}
+#welcome .wslide.on{display:block}
+#welcome h2{font-size:21px;margin:14px 0 8px;text-align:center;line-height:1.5}
+#welcome p{color:var(--muted);line-height:2;text-align:center;font-size:15px;margin:0}
+#welcome > div:last-of-type{max-width:640px;margin:14px auto 0;width:100%}
+.wdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin:0 4px}
+.wdot.on{background:var(--green);width:22px;border-radius:6px}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+<span class="logo">🐕</span><h1>Veilige hondenroute</h1>
+<button id="theme" title="Dag / nacht" aria-label="Dag- en nachtmodus">🌙</button>
+<button id="cbmode" title="Kleurenblindmodus" aria-label="Kleurenblindmodus">👁️</button>
+<button id="a11y" title="Blindmodus" aria-label="Blindmodus: gesproken waarschuwingen en grote knoppen">🔊</button>
+<button id="lang" title="Taal" aria-label="Taal kiezen">🌐</button>
+</header>
+<div id="live" role="status" aria-live="assertive"></div>
+<div id="langpick" style="display:none;position:fixed;inset:0;background:#0006;z-index:1200;
+ align-items:center;justify-content:center;padding:20px">
+ <div style="background:var(--card);border-radius:20px;padding:16px;max-width:420px;width:100%;
+  max-height:80vh;overflow-y:auto;border:1px solid var(--line);box-shadow:0 10px 40px #00000033">
+  <b style="display:block;margin-bottom:10px" id="langpickTitle"><span data-i18n="ui.pick">Kies je taal</span></b>
+  <div id="langlist"></div>
+  <button class="btn ghost" style="margin-top:12px;padding:12px" onclick="closeLang()"><span data-i18n="ui.close">Sluiten</span></button>
+ </div>
+</div>
+<nav>
+<button class="on" data-t="map" aria-label="Kaart" data-i18n-aria-label="nav.map"><span data-i18n="nav.map">Kaart</span></button>
+<button data-t="dog" aria-label="Mijn hond" data-i18n-aria-label="nav.dog"><span data-i18n="nav.dog">Mijn hond</span></button>
+<button data-t="owner" aria-label="Ik" data-i18n-aria-label="nav.owner"><span data-i18n="nav.owner">Ik</span></button>
+<button data-t="sos" aria-label="Spoed" data-i18n-aria-label="nav.sos"><span data-i18n="nav.sos"><span data-i18n="lvl.high">Spoed</span></span></button>
+<button data-t="learn" aria-label="Tips" data-i18n-aria-label="nav.learn"><span data-i18n="nav.learn">Tips</span></button>
+</nav>
+
+<div id="welcome">
+  <div class="wslide on" data-s="pick">
+    <div style="font-size:56px;text-align:center;margin-top:20px">🐕‍🦺</div>
+    <h2 style="font-size:20px;margin:14px 0 6px;text-align:center" data-i18n="wp.q">Wie gaat er met de hond wandelen?</h2>
+    <p style="color:var(--muted);text-align:center;font-size:14px;line-height:1.9;margin:0 0 14px" data-i18n="wp.q2">De uitleg hierna past zich aan wie je bent.</p>
+    <button class="btn go" style="margin:0 0 10px" onclick="pickAge('adult')"><span data-i18n="o.adult">Volwassene</span></button>
+    <button class="btn" style="margin:0 0 10px;background:var(--orange)" onclick="pickAge('teen')"><span data-i18n="o.teen">Tiener</span></button>
+    <button class="btn" style="margin:0;background:var(--green-soft);color:var(--green)" onclick="pickAge('kid')"><span data-i18n="o.kid">Kind</span></button>
+    <div style="text-align:center;margin-top:14px">
+      <button class="btn ghost" style="margin:0;width:auto;padding:12px 16px;font-size:14px" onclick="closeWelcome()"><span data-i18n="w.skip">Overslaan</span></button>
+    </div>
+  </div>
+
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:22px">🐕‍🦺</div>
+    <h2 data-i18n="wa1.t">Deze app loopt met je mee</h2>
+    <p data-i18n="wa1.p">Zie op de kaart waar loslopende of agressieve honden gemeld zijn en kies een rustige route.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:22px">🟢</div>
+    <h2 data-i18n="wa2.t">Groene ring om je heen</h2>
+    <p data-i18n="wa2.p">Groen betekent vrij baan, oranje betekent dat er iets in de buurt is, rood betekent gevaar dichtbij. Dan verschijnt ook de knop voor een alternatieve route.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:22px">🤝</div>
+    <h2 data-i18n="wa3.t">Jouw melding helpt de buurt</h2>
+    <p data-i18n="wa3.p">Elke melding maakt de buurt veiliger voor iedereen. Meld ook wat je zelf tegenkomt.</p>
+  </div>
+
+  <div class="wslide" data-s="teen">
+    <div style="font-size:52px;text-align:center;margin-top:22px">🚶</div>
+    <h2 data-i18n="wt1.t">Wandelen zonder gedoe</h2>
+    <p data-i18n="wt1.p">Bekijk de kaart voordat je de deur uitgaat. Waar is het rustig, waar kun je beter omheen lopen.</p>
+  </div>
+  <div class="wslide" data-s="teen">
+    <div style="font-size:52px;text-align:center;margin-top:22px">📣</div>
+    <h2 data-i18n="wt2.t">Zie je iets? Meld het</h2>
+    <p data-i18n="wt2.p">Eén tik op de kaart en je melding staat er. Zo weet de volgende loper waar het opletten is.</p>
+  </div>
+  <div class="wslide" data-s="teen">
+    <div style="font-size:52px;text-align:center;margin-top:22px">🔊</div>
+    <h2 data-i18n="wt3.t">Ook zonder te kijken</h2>
+    <p data-i18n="wt3.p">Zet de luidsprekerknop aan: de app zegt het hardop en de telefoon trilt als er gevaar in de buurt is.</p>
+  </div>
+
+  <div class="wslide" data-s="kid">
+    <div style="font-size:60px;text-align:center;margin-top:22px">🐶</div>
+    <h2 data-i18n="wk1.t">Samen met de hond naar buiten</h2>
+    <p data-i18n="wk1.p">Vraag een grote mensen mee. Dan is het extra veilig.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:60px;text-align:center;margin-top:22px">🟢</div>
+    <h2 data-i18n="wk2.t">Groen is goed</h2>
+    <p data-i18n="wk2.p">De groene ring betekent: alles is rustig.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:60px;text-align:center;margin-top:22px">🔴</div>
+    <h2 data-i18n="wk3.t">Rood betekent opletten</h2>
+    <p data-i18n="wk3.p">Wordt de ring oranje of rood? Ga dan een andere kant op en zeg het tegen een grote mensen.</p>
+  </div>
+
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">📍</div>
+    <h2 data-i18n="step.i1.t">Zet je locatie aan</h2>
+    <p data-i18n="step.i1.p">De app vraagt om je locatie. Geef toestemming, anders weet de app niet waar je loopt en kan er geen waarschuwing komen.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🐕</div>
+    <h2 data-i18n="step.i2.t">Vul het profiel van je hond in</h2>
+    <p data-i18n="step.i2.p">Vul naam, ras, grootte en karakter in. Hoe kleiner of hoe feller je hond, hoe eerder de app waarschuwt.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🟢</div>
+    <h2 data-i18n="step.i3.t">Bekijk de ring om je heen</h2>
+    <p data-i18n="step.i3.p">Groen is rustig, oranje betekent opletten, rood betekent gevaar dichtbij.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">⚠️</div>
+    <h2 data-i18n="step.i4.t">Tik op de kaart om te melden</h2>
+    <p data-i18n="step.i4.p">Zag je een loslopende of agressieve hond, of is de weg opgebroken? Tik op die plek en kies het soort melding.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">👣</div>
+    <h2 data-i18n="step.i5.t">Loop je wandeling</h2>
+    <p data-i18n="step.i5.p">Met Start de wandeling blijft de app je volgen en waarschuwt hij onderweg.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🔄</div>
+    <h2 data-i18n="step.i6.t">Kies een andere route</h2>
+    <p data-i18n="step.i6.p">Bij rood verschijnt de knop voor de groene route. Die tekent een korte weg om het gevaar heen.</p>
+  </div>
+  <div class="wslide" data-s="adult">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🚨</div>
+    <h2 data-i18n="step.i7.t">In nood: één tik</h2>
+    <p data-i18n="step.i7.p">In het tabblad Spoed staan de noodknop, de uitleg over loslopende honden en de checklist na een incident.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:52px;text-align:center;margin-top:20px">📍</div>
+    <h2 data-i18n="k1.t">Locatie aan</h2>
+    <p data-i18n="k1.p">Zet de knop aan. Anders weet de app niet waar je bent.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🐶</div>
+    <h2 data-i18n="k2.t">Vertel over je hond</h2>
+    <p data-i18n="k2.p">Vul de naam in en hoe groot de hond is.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🟢</div>
+    <h2 data-i18n="k3.t">Groen is goed</h2>
+    <p data-i18n="k3.p">Groen betekent: alles rustig. Loop maar door.</p>
+  </div>
+  <div class="wslide" data-s="kid">
+    <div style="font-size:52px;text-align:center;margin-top:20px">🔴</div>
+    <h2 data-i18n="k4.t">Rood is stoppen</h2>
+    <p data-i18n="k4.p">Rood betekent: hier niet lopen. Ga terug en zeg het tegen een grote mensen.</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+    <button class="btn go" style="margin:0" onclick="nextSlide()" id="wbtn"><span data-i18n="w.next">Volgende ›</span></button>
+    <button class="btn ghost" style="margin:0;width:auto;padding:16px 18px" onclick="closeWelcome()"><span data-i18n="w.skip">Overslaan</span></button>
+  </div>
+  <div style="text-align:center;margin-top:12px">
+    <span class="wdot"></span><span class="wdot"></span><span class="wdot"></span><span class="wdot"></span>
+    <span class="wdot"></span><span class="wdot"></span><span class="wdot"></span><span class="wdot"></span>
+    <span class="wdot"></span><span class="wdot"></span>
+  </div>
+</div>
+
+<section id="map-s" class="on">
+<div class="card hero">
+<img id="chero" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:none">
+<span class="avatar" id="cav">🐕</span>
+<div style="flex:1">
+<b id="cname"><span data-i18n="c.dog">Jouw hond</span></b>
+<small id="cinfo"><span data-i18n="c.hint">Maak je profiel af bij Mijn hond</span></small>
+</div>
+<div id="cstatus" class="status ok"><span data-i18n="c.safe">Route veilig</span></div>
+</div>
+<button class="btn go" id="walkBtn" aria-label="Start de wandeling"><span data-i18n="btn.walk">👣 Start de wandeling</span></button>
+<button class="btn" id="greenBtn" aria-label="Groene alternatieve route tonen" style="background:var(--green)"><span data-i18n="btn.green">🟢 Groene alternatieve route tonen</span></button>
+<div id="alert"></div>
+<div id="map"></div>
+<small class="hint"><span data-i18n="map.hint">Gevaarpunt: tik op de kaart. Meldingen blijven voorlopig alleen op dit toestel.</span></small>
+<div class="card" style="border:1px solid var(--line)">
+<b data-i18n="home.title">Wat wil je doen?</b>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+<button class="btn ghost" style="margin:0;padding:16px 8px;font-size:14px;text-align:center" onclick="goTab('dog')">
+🐕<br><span data-i18n="home.dog">Mijn hond</span></button>
+<button class="btn ghost" style="margin:0;padding:16px 8px;font-size:14px;text-align:center" onclick="goTab('learn')">
+📚<br><span data-i18n="home.learn">Weetjes</span></button>
+<button class="btn ghost" style="margin:0;padding:16px 8px;font-size:14px;text-align:center" onclick="goTab('learn')">
+🩺<br><span data-i18n="home.health">Gezondheid</span></button>
+<button class="btn ghost" style="margin:0;padding:16px 8px;font-size:14px;text-align:center" onclick="goTab('sos')">
+🚨<br><span data-i18n="home.sos">Spoed</span></button>
+</div>
+<small class="hint" data-i18n="home.gps">Voor waarschuwingen moet de locatietoegang aan staan. Zonder locatie kan de app je positie niet volgen.</small>
+</div>
+
+<button class="btn org" id="report" aria-label="Gevaarlijke hond melden op mijn huidige plek" style="margin-top:10px"><span data-i18n="btn.report">⚠️ Gevaarlijke hond melden op mijn huidige plek</span></button>
+</section>
+
+<section id="dog-s">
+<label><span data-i18n="d.photo">Foto van de hond (optioneel)</span></label>
+<div class="card hero" style="margin:0 0 6px">
+  <img id="dphoto" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:none">
+  <span class="avatar" id="davatar">🐕</span>
+  <div style="flex:1;display:flex;gap:8px">
+    <button class="btn ghost" style="margin:0;padding:11px;font-size:14px" onclick="document.getElementById('dimg').click()"><span data-i18n="d.choose">🖼️ Foto kiezen</span></button>
+    <button class="btn ghost" id="rmphoto" style="margin:0;padding:11px;font-size:14px;display:none" onclick="removePhoto()"><span data-i18n="d.del">Verwijderen</span></button>
+  </div>
+</div>
+<input type="file" id="dimg" accept="image/*" style="display:none">
+<label><span data-i18n="d.name">Naam van de hond</span></label><input id="dname">
+<label><span data-i18n="d.breed">Ras</span></label><input id="dbreed">
+<label><span data-i18n="d.age">Leeftijd (jaar)</span></label><input id="dage" type="number" min="0">
+<label><span data-i18n="d.size">Grootte</span></label>
+<select id="dsize"><option><span data-i18n="d.small">Klein</span></option><option><span data-i18n="d.medium">Middel</span></option><option><span data-i18n="d.large">Groot</span></option></select>
+<label><span data-i18n="d.temp">Karakter</span></label>
+<select id="dtemp">
+<option><span data-i18n="d.t1">Rustig en vriendelijk</span></option><option><span data-i18n="d.t2">Bang</span></option>
+<option><span data-i18n="d.t3">Moeite met andere honden</span></option><option><span data-i18n="d.t4">Agressief</span></option>
+</select>
+<label><span data-i18n="d.note">Opmerkingen (gewond? gevaccineerd?)</span></label><textarea id="dnote" rows="3"></textarea>
+<button class="btn go" onclick="saveProfile()"><span data-i18n="d.save">Opslaan</span></button>
+
+<div class="card" style="margin-top:14px">
+<b data-i18n="alert.title">Waarschuwingsafstand</b>
+<small class="hint" data-i18n="alert.hint">Hoe groot de groene ring om je heen is. Een grotere ring waarschuwt eerder, maar maakt een vrije route lastiger.</small>
+<input type="range" id="alertRange" min="10" max="500" step="10" value="150"
+ oninput="setAlertRadius(this.value)" style="width:100%;margin-top:14px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px">
+<span>10 m</span><span id="alertNow" style="font-weight:700;color:var(--green)">150 m</span><span>500 m</span></div>
+</div>
+<div class="card" style="margin-top:14px">
+<b><span data-i18n="r.title">Herinneringen</span></b>
+<small class="hint"><span data-i18n="r.hint">Vul de data in; de app waarschuwt een paar dagen vooraf.</span></small>
+<label><span data-i18n="r.vac">Volgende vaccinatie</span></label><input id="rVac" type="date">
+<label><span data-i18n="r.worm">Volgende ontworming</span></label><input id="rWorm" type="date">
+<label><span data-i18n="r.groom">Trimmen / vacht kortwieken</span></label><input id="rGroom" type="date">
+<button class="btn ghost" style="margin-top:12px;padding:12px" onclick="saveRem()"><span data-i18n="r.save">Herinneringen opslaan</span></button>
+<div id="remList" style="margin-top:8px"></div>
+</div>
+</section>
+
+<section id="owner-s">
+<label><span data-i18n="o.who">Wie laat de hond uit?</span></label>
+<select id="otype"><option><span data-i18n="o.adult">Volwassene</span></option><option><span data-i18n="o.teen">Tiener</span></option><option><span data-i18n="o.kid">Kind</span></option></select>
+<label><span data-i18n="o.nood">Noodnummer</span></label><input id="onum" value="112">
+<label><span data-i18n="o.friend">Telefoonnummer van een vertrouwd persoon</span></label><input id="ofriend" type="tel">
+<button class="btn go" onclick="saveProfile()"><span data-i18n="d.save">Opslaan</span></button>
+<div class="card" id="safetyTip"></div>
+<div class="card" id="goOut">
+<b data-i18n="go.title">Voor je de deur uitgaat</b>
+<small class="hint" data-i18n="go.hint">Vink af wat je bij je hebt. Wat je aankruist, blijft onthouden.</small>
+<div id="goList" style="margin-top:10px"></div>
+<small class="hint" data-i18n="go.law">Let op: in de meeste landen is een aangelijnde hond en een identificatiepenning verplicht in de openbare ruimte. De precieze boetes verschillen per land — die staan hier nog niet in, want de officiële bron moet er nog bij.</small>
+</div>
+
+<div class="card">
+<b data-i18n="beh.title">Onderweg met je hond</b>
+<div class="mini">
+<small class="hint" data-i18n="beh.1">Ruim de behoefte van je hond op. Dat is op de meeste plekken verplicht en het houdt de buurt leefbaar.</small>
+</div>
+<div class="mini">
+<small class="hint" data-i18n="beh.2">Houd je hond kort bij je als er kinderen, fietsers of andere honden aankomen.</small>
+</div>
+<div class="mini">
+<small class="hint" data-i18n="beh.3">Komt er een loslopende hond op je af? Blijf niet staan, ren niet weg, en loop rustig achteruit. De volledige uitleg staat bij Spoed.</small>
+</div>
+<div class="mini">
+<small class="hint" data-i18n="beh.4">Je bent als eigenaar verantwoordelijk voor schade die je hond veroorzaakt. Wissel bij een aanval naam, adres en nummer uit.</small>
+</div>
+<div class="mini">
+<small class="hint" data-i18n="beh.5">Wijk je uit naar de andere kant van de straat als je twijfelt? Dat is geen zwakte, dat is oplettendheid.</small>
+</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<b data-i18n="re.title">Introductie</b>
+<small class="hint" data-i18n="re.hint">De eerste uitleg zie je alleen bij het eerste gebruik. Hier kun je die opnieuw bekijken en je keuze (volwassene, tiener of kind) veranderen.</small>
+<button class="btn ghost" style="margin-top:12px;padding:13px" onclick="replayWelcome()"><span data-i18n="re.btn">Introductie opnieuw bekijken</span></button>
+</div>
+
+</section>
+
+<section id="sos-s">
+<div class="card" id="emergGuide" style="border:2px solid var(--red)">
+<small class="hint" style="margin:0 0 4px"><span data-i18n="s.keep">Speciaal voor dit moment — zonder internet nodig</span></small>
+<div id="emergGuideBody"></div>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<small class="hint" style="margin:0 0 6px"><b><span data-i18n="s.notlaw">Deze app is geen juridisch adviseur.</span></b><span data-i18n="s.law2"> De wet verschilt per land. Overleg met een jurist of met je eigen verzekeraar.</span></small>
+<b><span data-i18n="s.check">Na een incident — checklist</span></b>
+<ol style="margin:8px 0 0;padding-left:20px;line-height:2;font-size:14px">
+<li>Maak foto's van de verwondingen van jezelf en je hond.</li>
+<li>Vraag een officieel politierapport en bewaar het procesnummer.</li>
+<li>Vraag naam, adres en telefoonnummer van de eigenaar van de andere hond.</li>
+<li>Vraag contactgegevens van getuigen.</li>
+<li>Bewaar alle dierenartsfacturen en bonnen.</li>
+<li>Meld het bij je eigen verzekeraar.</li>
+<li>Meld de plek in deze app zodat een ander geen schade oploopt.</li>
+</ol>
+<small class="hint"><span data-i18n="s.check2">Deze checklist geldt in de meeste landen, maar verzekerings- en claimregels verschillen.</span></small>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<b><span data-i18n="s.country">Land en officiële instantie</span></b>
+<label style="margin-top:8px"><span data-i18n="s.choose">Kies je land</span></label>
+<select id="country">
+<option value="nl">Nederland</option>
+<option value="de">Duitsland</option>
+<option value="other">Ander land</option>
+</select>
+<div id="lawbox" style="margin-top:10px"></div>
+<small class="hint"><span data-i18n="s.appnote">De app oordeelt niet zelf; ze verwijst je naar de officiële instantie. Voor Nederland: de Rijksoverheid en je inboedelverzekeraar.</span></small>
+</div>
+<div class="card" style="border:1px solid var(--line)">
+<b><span data-i18n="i.title">Incident melden (voor de verzekering)</span></b>
+<small class="hint">Is er een hond op jou of je hond afgekomen? Leg het hier vast. De app maakt een overzicht voor de verzekering.</small>
+<label><span data-i18n="i.date">Datum van het incident</span></label><input id="iDate" type="date">
+<label><span data-i18n="i.place">Plaats van het incident</span></label><input id="iPlace" placeholder="bijv. straat, buurt">
+<label><span data-i18n="i.what">Wat is er gebeurd?</span></label><textarea id="iWhat" rows="3" placeholder="loslopende hond, aanval op mijn hond, verwonding aan de poot"></textarea>
+<label>Naam en nummer van de eigenaar (indien bekend)</label><input id="iOwner">
+<label>Geschatte dierenartskosten (euro)</label><input id="iCost" type="number" min="0">
+<label>Politienummer (indien gekregen)</label><input id="iCase">
+<button class="btn ghost" style="margin:14px 0 6px;padding:13px" onclick="saveInc()"><span data-i18n="i.save">Melding opslaan</span></button>
+<div id="incList" style="margin-top:6px"></div>
+<div id="incSum" style="margin-top:12px"></div>
+<small class="hint"><span data-i18n="i.keep">Er wordt niets verstuurd; meldingen blijven alleen op dit toestel.</span></small>
+</div>
+<a class="btn red" id="call" aria-label="Noodgesprek" onclick="buzz([300,100,300,100,300]);say('Noodgesprek')" style="text-align:center;text-decoration:none;line-height:1.4"><span data-i18n="s.call">📞 Noodgesprek</span></a>
+<button class="btn org" onclick="shareLoc()"><span data-i18n="s.share">📍 Mijn locatie naar een vertrouwd persoon sturen</span></button>
+<div class="card"><small class="hint"><span data-i18n="s.sosnote">Deze app belt niet automatisch de politie; deze knop kiest het noodnummer van je telefoon.</span></small></div>
+</section>
+
+<section id="learn-s">
+<div class="card">
+<b><span data-i18n="t.title">Weetjes over honden</span></b>
+<small class="hint">Drie delen: de hond begrijpen, voeding, gezondheid. Zolang er geen betrouwbare bron per kaart is, blijft de tekst leeg. Er wordt niets zelf verzonnen, want onjuiste informatie over de gezondheid van een hond kan schade veroorzaken.</small>
+</div>
+<div class="card">
+<b style="color:var(--green)"><span data-i18n="t.h1">🐶 De hond begrijpen</span></b>
+<div class="mini"><b><span data-i18n="t.breed">Het ras van jouw hond</span></b>
+<small class="hint">Het ras dat je bij Mijn hond hebt ingevuld, verschijnt hier. Een rasprofiel is een richtlijn, geen lotsbestemming: twee honden van hetzelfde ras kunnen heel verschillend zijn. Wat je zelf hebt vastgelegd, gaat vóór.</small>
+<div id="breedbox" class="card" style="margin-top:10px;background:var(--chip);border:0">
+<small class="hint">Vul het ras in bij Mijn hond om het hier te zien.</small></div>
+</div>
+<div class="mini"><b><span data-i18n="t.free">Als een loslopende hond op je afkomt</span></b>
+<small class="hint"><span data-i18n="t.free2">Deze uitleg staat ook bij Spoed, zodat hij direct zichtbaar is.</span></small>
+<div id="learnGuide" style="margin-top:8px"></div>
+<small class="hint"><span data-i18n="t.free3">Deze tekst is op algemene ervaring gebaseerd; een officiële bron is nog niet toegevoegd.</span></small>
+</div>
+<div class="mini"><b><span data-i18n="t.body">Lichaamstaal van de hond</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+<div class="mini"><b><span data-i18n="t.body2">Je eigen hond beter leren kennen</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+<div class="mini"><b><span data-i18n="t.body3">Stap voor stap kennismaken met andere honden</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+</div>
+<div class="card">
+<b style="color:var(--orange)"><span data-i18n="t.h2">🍖 Voeding</span></b>
+<div class="mini"><b><span data-i18n="t.f1">Wat een hond niet mag eten</span></b>
+<small class="hint">Voor alle honden. Deze lijst komt uit de bronnen onderaan deze kaart.</small>
+<ul style="margin:8px 0 0;padding-left:20px;line-height:2;font-size:14px">
+<li><b><span data-i18n="f1.c1">Chocolade en cacao</span></b> — bevat theobromine. Hoe donkerder de chocolade, hoe gevaarlijker. Klachten: braken, diarree, onrust, hoge hartslag, beven, insulten.</li>
+<li><b>Druiven, rozijnen, sultana's en krenten</b> — kunnen nierfalen veroorzaken. De giftige dosis verschilt per hond, dus bel altijd de dierenarts.</li>
+<li><b><span data-i18n="f1.c3">Ui, knoflook, prei, bieslook</span></b> — ook als poeder of in kant-en-klaar eten. Kan de rode bloedcellen beschadigen (bloedarmoede).</li>
+<li><b><span data-i18n="f1.c4">Xylitol</span></b> — in suikervrije kauwgom, snoep, gebak en sommige notenpasta's. Erg giftig.</li>
+<li><b><span data-i18n="f1.c5">Alcohol en cafeïne</span></b> — koffie, thee, energiedrankjes, sommige pijnstillers.</li>
+<li><b><span data-i18n="f1.c6">Macadamianoten, nootmuskaat, avocado</span></b> — matig tot ernstig giftig.</li>
+<li><b><span data-i18n="f1.c7">Gekookte botten en botfragmenten</span></b> — kunnen splinteren.</li>
+<li><b><span data-i18n="f1.c8">Vet eten, restjes en tafelafval</span></b> — risico op alvleesklierontsteking en darmproblemen.</li>
+<li><b><span data-i18n="f1.c9">Rauwe aardappel</span></b> — bevat solanine; gekookt alleen in kleine hoeveelheden, zonder olie, boter, zout of kruiden.</li>
+</ul>
+<small class="hint"><span data-i18n="f1.br">Bronnen en meer uitleg:</span></small>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.rspca.org.uk/en/adviceandwelfare/seasonal/christmas"><span data-i18n="src.rspca">RSPCA — giftige voeding</span></a>
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.aspca.org/pet-care/aspca-poison-control/people-foods-avoid-feeding-your-pets"><span data-i18n="src.aspca">ASPCA — voeding om te vermijden</span></a>
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/all-pets/poisons-and-hazards-for-your-pets"><span data-i18n="src.pdsa">PDSA — vergiftiging</span></a>
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.avma.org/resources-tools/pet-owners/petcare/household-hazards"><span data-i18n="src.avma">AVMA — gevaren in huis</span></a>
+</div>
+<small class="hint"><span data-i18n="f1.tw">Bij twijfel: bel direct de dierenarts. Wacht niet af.</span></small>
+</div>
+<div class="mini"><b><span data-i18n="t.f2">Hoeveel voer per dag</span></b>
+<small class="hint">Er is geen vast getal dat voor elke hond klopt. Gebruik dit als richtlijn en pas het aan op jouw hond.</small>
+<ul style="margin:8px 0 0;padding-left:20px;line-height:2;font-size:14px">
+<li><span data-i18n="f2.a">Begin met de richtlijn op de verpakking en weeg de portie elke dag af.</span></li>
+<li>Voer op het <b>streefgewicht</b>, niet op het huidige gewicht, als je hond moet afvallen.</li>
+<li>Laat het voer bij de meeste honden niet de hele dag staan; dat leidt tot te veel eten.</li>
+<li><span data-i18n="f2.b">Kleine honden hebben een kleine maag: liever twee of drie kleinere maaltijden dan één grote.</span></li>
+<li><span data-i18n="f2.c">Laat je hond niet direct voor of na het eten intensief bewegen.</span></li>
+<li><span data-i18n="f2.d">Zorg dat je hond altijd water heeft, maar voorkom dat hij overdreven veel drinkt.</span></li>
+</ul>
+<small class="hint">Bron: PDSA, Your dog's diet — en VCA, voeding voor kleine honden.</small>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/puppies-dogs/your-dogs-diet"><span data-i18n="src.pdsa2">PDSA — voeding van je hond</span></a>
+<a class="btn ghost" style="margin:0;padding:10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://vcacanada.com/know-your-pet/nutritional-considerations-for-toy-and-small-dogs"><span data-i18n="src.vca">VCA — kleine en toy-rassen</span></a>
+</div>
+</div>
+<div class="mini"><b><span data-i18n="t.f3">Overstappen op ander voer</span></b>
+<small class="hint">Doe dit in twee weken, niet in één keer, om maag- en darmklachten te voorkomen.</small>
+<ul style="margin:8px 0 0;padding-left:20px;line-height:2;font-size:14px">
+<li><b><span data-i18n="f3.d1">Dag 1–3:</span></b> gewone maaltijd, met een klein lepeltje nieuw voer ernaast — niet gemengd.</li>
+<li><b><span data-i18n="f3.d2">Dag 4–10:</span></b> meng steeds iets meer nieuw voer door het oude.</li>
+<li><b><span data-i18n="f3.d3">Dag 10–14:</span></b> laat het oude voer langzaam weg.</li>
+</ul>
+<small class="hint">Bron: PDSA, Your dog's diet.</small>
+</div>
+</div>
+<div class="card">
+<b style="color:var(--red)"><span data-i18n="t.h3">🩺 Gezondheid</span></b>
+<div class="card" style="background:var(--chip);border:0;margin-top:10px">
+<small class="hint" style="margin:0"><b><span data-i18n="t.notvet">Deze app is geen dierenarts.</span></b> Laat de diagnose en behandeling aan de dierenarts. Hier geef je alleen aan wat je ziet en de app zegt hoe urgent het is, niet welk medicijn je moet geven.</small>
+</div>
+<div class="mini"><b><span data-i18n="t.sym">Klachtenhulp — hoe urgent is het?</span></b>
+<small class="hint">Wat zie je? Kies er een om de urgentie te zien.</small>
+<select id="sym" style="margin-top:8px">
+<option value=""><span data-i18n="t.sym0">— Kies een klacht —</span></option>
+<option value="low"><span data-i18n="sym.1">Zwarte plek of kale plek op de huid</span></option>
+<option value="low"><span data-i18n="sym.2">Jeuk of veel krabben</span></option>
+<option value="low"><span data-i18n="sym.3">Een dag wat lusteloos</span></option>
+<option value="mid"><span data-i18n="sym.4">Een of twee keer overgeven</span></option>
+<option value="mid"><span data-i18n="sym.5">Een dag of langer niet eten</span></option>
+<option value="mid"><span data-i18n="sym.6">Diarree zonder bloed</span></option>
+<option value="high"><span data-i18n="sym.7">Herhaald of vaak geel overgeven</span></option>
+<option value="high"><span data-i18n="sym.8">Bloed in ontlasting of braaksel</span></option>
+<option value="high"><span data-i18n="sym.9">Benauwdheid of insult</span></option>
+<option value="high"><span data-i18n="sym.10">Voorwerp, chocolade, ui of druif ingeslikt</span></option>
+</select>
+<div id="symbox" style="margin-top:10px"></div>
+</div>
+<div class="mini"><b><span data-i18n="t.photo">Fotodossier van de hond</span></b>
+<small class="hint">Maak foto's van de huid, een plek of een wond om veranderingen over weken te volgen en aan de dierenarts te laten zien. Foto's blijven alleen op dit toestel.</small>
+<button class="btn ghost" style="margin:10px 0 4px;padding:12px" onclick="document.getElementById('himg').click()"><span data-i18n="t.addphoto">📷 Foto met datum toevoegen</span></button>
+<input type="file" id="himg" accept="image/*" capture="environment" style="display:none">
+<div id="hlist"></div>
+</div>
+<div class="mini"><b><span data-i18n="t.vac">Vaccinaties en bezoekmomenten</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+<div class="mini"><b><span data-i18n="t.prev">Preventie: parasieten, gewicht, huid en vacht</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+<div class="mini"><b><span data-i18n="t.weather">Zomerhitte en winterkou</span></b><small class="hint"><span data-i18n="t.soon">Tekst uit betrouwbare bron volgt nog.</span></small></div>
+</div>
+<div class="card">
+<b><span data-i18n="t.next">Volgende onderdelen</span></b>
+<small class="hint">Er is ook ruimte voor advertenties van dierenartsen en winkels. Dat deel wordt actief zodra er met de eigenaar van een plek een afspraak is — hetzelfde aan/uit-model dat je op de kaart ziet.</small>
+</div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t+'-s').classList.add('on');
+  if(b.dataset.t=='map')setTimeout(()=>map.invalidateSize(),120);
+  if(b.dataset.t=='sos')say('De uitleg over loslopende honden staat bovenaan. Tik voor een noodgesprek op de rode knop.');
+  if(localStorage.getItem('a11y')=='1'&&b.dataset.t!='sos')readSection(b.dataset.t);
+});
+// ---- dag- en nachtmodus ----
+if(localStorage.getItem('theme')=='dark')document.documentElement.classList.add('dark');
+if(localStorage.getItem('cb')=='1')document.documentElement.classList.add('cb');
+if(localStorage.getItem('a11y')=='1')document.documentElement.classList.add('a11y');
+$('theme').onclick=()=>{
+  const d=document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme',d?'dark':'light');
+  $('theme').textContent=d?'☀️':'🌙';
+  if(typeof restyle==='function')restyle();
+  setTimeout(()=>map.invalidateSize(),120);
+};
+$('theme').textContent=document.documentElement.classList.contains('dark')?'☀️':'🌙';
+// ---- kleurenblindmodus ----
+$('cbmode').style.opacity=document.documentElement.classList.contains('cb')?'1':'.55';
+$('cbmode').onclick=()=>{
+  const on=document.documentElement.classList.toggle('cb');
+  localStorage.setItem('cb',on?'1':'0');
+  $('cbmode').style.opacity=on?'1':'.55';
+  draw();
+  if(on)alert('Kleurenblindmodus aan:\\n\\ngevaar = donkeroranje\\nveilige route = blauw\\nwerkzaamheden = paars\\n\\nNaast kleur verschillen ook de pictogrammen en de tekst.');
+};
+// ---- blindmodus: spraak, trillingen, grote knoppen ----
+function readSection(t){
+  const s=$(t+'-s'); if(!s)return;
+  let txt='';
+  s.querySelectorAll('b, h2, h3, p, li, .mini > small, .hint, summary').forEach(e=>{
+    const v=(e.textContent||'').replace(/\s+/g,' ').trim();
+    if(v&&v.length>3&&txt.indexOf(v)<0)txt+=v+'. ';
+  });
+  if(txt)sayLong(txt.slice(0,1400));
+}
+function sayLong(txt){
+  if(localStorage.getItem('a11y')!='1'||!('speechSynthesis' in window))return;
+  try{
+    speechSynthesis.cancel();
+    const stukken=txt.match(/[^.!?]{1,180}[.!?]?/g)||[txt];
+    stukken.forEach((z,i)=>{
+      if(!z.trim())return;
+      const u=new SpeechSynthesisUtterance(z.trim());
+      u.lang=document.documentElement.lang==='fa'?'fa-IR':'nl-NL';
+      u.rate=.95;
+      speechSynthesis.speak(u);   // de wachtrij leest ze na elkaar voor
+    });
+  }catch(e){}
+}
+function say(txt){
+  if(localStorage.getItem('a11y')!='1'||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='nl-NL';u.rate=.95;speechSynthesis.speak(u)}catch(e){}
+}
+function anon(txt){const l=$('live');if(l){l.textContent='';setTimeout(()=>l.textContent=txt,40)}}
+function buzz(p){if(localStorage.getItem('a11y')=='1'&&navigator.vibrate)navigator.vibrate(p)}
+$('a11y').onclick=()=>{
+  const on=document.documentElement.classList.toggle('a11y');
+  localStorage.setItem('a11y',on?'1':'0');
+  $('a11y').style.opacity=on?'1':'.55';
+  say(on?'Blindmodus aan. Waarschuwingen worden uitgesproken.':'Blindmodus uit.');
+  alert(on?'Blindmodus aan:\\n\\n• alle waarschuwingen worden uitgesproken\\n• de telefoon trilt: één trilling = gevaar verder weg, drie = gevaar dichtbij, lang = spoed\\n• knoppen worden groter':'Blindmodus uit.');
+};
+$('a11y').style.opacity=localStorage.getItem('a11y')=='1'?'1':'.55';
+// ---- welkomstscherm ----
+let ws=0, age=localStorage.getItem('age')||'';
+function cards(){return Array.from(document.querySelectorAll('#welcome .wslide'))}
+function visible(){
+  const all=cards();
+  return (ws==0)?[all[0]]:all.filter(c=>c.dataset.s===(age||'adult'));
+}
+function welcome(){
+  age=localStorage.getItem('age')||'';
+  if(localStorage.getItem('seen')=='1'){$('welcome').classList.add('hide');return}
+  ws=0;paint();
+}
+function pickAge(a){
+  age=a; localStorage.setItem('age',a);
+  ws=1; paint(); speakCard();
+}
+function speakCard(){
+  const vis=visible();
+  const c=vis[Math.max(0,ws-1)];
+  if(!c)return;
+  if(c.dataset.s=='pick'){say(T('wp.q'));return}
+  const h=c.querySelector('h2'), p=c.querySelector('p');
+  say(((h&&h.textContent)||'')+'. '+((p&&p.textContent)||''));
+}
+function paint(){
+  const vis=visible();
+  cards().forEach(c=>c.classList.remove('on'));
+  if(vis[ws-1])vis[ws-1].classList.add('on');
+  document.querySelectorAll('.wdot').forEach((d,i)=>d.classList.toggle('on',i==ws-1));
+  const btn=$('wbtn');
+  btn.innerHTML='<span>'+(ws>=vis.length?'Aan de slag ✔':'Volgende ›')+'</span>';
+}
+function nextSlide(){const vis=visible();if(ws<vis.length){ws++;paint();speakCard()}else closeWelcome()}
+function closeWelcome(){localStorage.setItem('seen','1');$('welcome').classList.add('hide')}
+function replayWelcome(){
+  localStorage.removeItem('seen');
+  ws=0;
+  $('welcome').classList.remove('hide');
+  paint();
+  window.scrollTo(0,0);
+  say(T('re.read'));
+}
+// ---- profiel ----
+const ids=['dname','dbreed','dage','dsize','dtemp','dnote','otype','onum','ofriend'];
+function showPhoto(src){
+  if(!src){$('dphoto').style.display='none';$('davatar').style.display='inline';$('rmphoto').style.display='none';return}
+  $('dphoto').src=src;$('dphoto').style.display='inline';$('davatar').style.display='none';$('rmphoto').style.display='inline';
+}
+function removePhoto(){localStorage.removeItem('dogphoto');showPhoto(null);card()}
+$('dimg').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!confirm('Dit als profielfoto voor '+($('dname').value||'Jouw hond')+' gebruiken?'))return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas'),S=160;
+      c.width=S;c.height=S;const g=c.getContext('2d');
+      const k=Math.min(im.width,im.height);
+      g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);
+      const out=c.toDataURL('image/jpeg',.8);
+      try{localStorage.setItem('dogphoto',out)}catch(err){alert('Het geheugen is vol.')}
+      showPhoto(out);card();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+};
+function loadProfile(){const p=JSON.parse(localStorage.profile||'{}');ids.forEach(i=>{if(p[i]!==undefined)$(i).value=p[i]});card();tips();phone();
+  showPhoto(localStorage.getItem('dogphoto'));welcome()}
+function saveProfile(){const p={};ids.forEach(i=>p[i]=$(i).value);localStorage.profile=JSON.stringify(p);card();tips();phone();breedBox();alert('Opgeslagen ✅')}
+function phone(){$('call').href='tel:'+$('onum').value}
+function card(){
+  const ph=localStorage.getItem('dogphoto');
+  if(ph){$('chero').src=ph;$('chero').style.display='inline';$('cav').style.display='none'}
+  else{$('chero').style.display='none';$('cav').style.display='inline'}
+  if($('dname').value){
+    $('cname').textContent=$('dname').value;
+    $('cinfo').textContent=[$('dbreed').value,$('dsize').value,$('dtemp').value].filter(Boolean).join(' • ');
+  }
+}
+const GO_ITEMS=['Sleutels','Portemonnee','Penning met naam en nummer','Poepzakjes','Lijn en halsband','Telefoon opgeladen','Water voor de hond'];
+function drawGo(){
+  const box=$('goList'); if(!box)return;
+  const saved=JSON.parse(localStorage.getItem('goItems')||'{}');
+  box.innerHTML=GO_ITEMS.map((it,idx)=>
+    '<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-weight:400;margin:0">'
+    +'<input type="checkbox" data-go="'+idx+'" '+(saved[idx]?'checked':'')
+    +' style="width:20px;height:20px;flex:0 0 auto" onchange="saveGo()">'
+    +'<span style="font-size:14px">'+it+'</span></label>').join('');
+}
+function saveGo(){
+  const o={};
+  document.querySelectorAll('#goList input[data-go]').forEach(c=>{if(c.checked)o[c.dataset.go]=1});
+  localStorage.setItem('goItems',JSON.stringify(o));
+}
+function tips(){
+  let t=[];
+  if($('otype').value=='Kind')t.push('Een kind laat geen agressieve of grote hond alleen uit; kies een veiligere route met een volwassene.');
+  if($('dtemp').value=='Agressief')t.push('Jouw hond geregistreerd als agressief; mijd drukke routes en hondenparken en gebruik een korte lijn.');
+  if($('dtemp').value=='Moeite met andere honden')t.push('Blijf weg bij gemelde plekken en kies een rustige route.');
+  if($('dsize').value=='Klein')t.push('Een kleine hond is kwetsbaarder bij een aanval; de waarschuwing staat gevoeliger.');
+  $('safetyTip').innerHTML=t.length?'<b>Veiligheidstips</b><br>'+t.join('<br>'):'Vul je profiel in om veiligheidstips te zien.';
+}
+// ---- spoedgids ----
+const EMERG_GUIDE='<b>Als een loslopende hond op je afkomt</b>'
+ +'<ol style="margin:8px 0 0;padding-left:20px;line-height:2;font-size:14px">'
+ +'<li>Blijf niet staan en staar de hond niet aan; staren voelt als een dreiging.</li>'
+ +'<li>Ren niet weg en schreeuw niet; rennen zet de hond achter je aan.</li>'
+ +'<li>Houd je eigen hond kort bij je, maar til hem niet op.</li>'
+ +'<li>Loop rustig achteruit en zet iets tussen jullie, zoals een autodeur of een bankje.</li>'
+ +'<li>Geef een korte, rustige opdracht en ga weg bij de hond.</li>'
+ +'<li>Bij een aanval: raak de kop en poten van de andere hond niet aan en til hem niet op.</li>'
+ +'<li>Meld na elk incident de plek in de app en bel de dierenarts.</li>'
+ +'</ol>';
+// ---- juridische bronnen ----
+const LAW={
+ nl:{n:'Nederland',src:'Rijksoverheid — wetten en aansprakelijkheid van de houder',
+     q:'https://www.google.com/search?q=Rijksoverheid+huisdier+schade+aansprakelijkheid+wettelijke+regels'},
+ de:{n:'Duitsland',src:'Bundesministerium der Justiz — wetgeving over dieren',
+     q:'https://www.google.com/search?q=Tierhalter+Haftung+Schaden+Gesetz+Deutschland'},
+ other:{n:'Ander land',src:'dierenwet en aansprakelijkheid in jouw land',
+     q:'https://www.google.com/search?q=dog+owner+liability+animal+injury+law'}
+};
+function drawLaw(){
+  const k=$('country').value,L=LAW[k];
+  $('lawbox').innerHTML='<b>'+L.n+'</b><br><small class="hint" style="margin:6px 0 10px;display:block">'+L.src+'</small>'
+   +'<a class="btn ghost" style="text-align:center;text-decoration:none;padding:13px" target="_blank" rel="noopener" href="'+L.q+'">🔍 Officiële instantie zoeken: '+L.n+'</a>'
+   +'<small class="hint">Let op: zoeken kan op een blog of persoonlijke mening uitkomen. Alleen de officiële site en je eigen verzekeraar zijn betrouwbaar.</small>';
+  localStorage.setItem('country',k);
+}
+$('country').onchange=drawLaw;
+// ---- incident melden ----
+const INC=[['iDate','Datum'],['iPlace','Plaats'],['iWhat','Beschrijving'],['iOwner','Eigenaar andere hond'],['iCost','Dierenartskosten'],['iCase','Procesnummer']];
+function incs(){return JSON.parse(localStorage.getItem('incidents')||'[]')}
+function saveInc(){
+  const o={};INC.forEach(([id])=>{o[id]=$(id).value.trim()});
+  if(!o.iDate&&!o.iWhat&&!o.iPlace)return alert('Vul minimaal de datum en een beschrijving in.');
+  o.t=Date.now();
+  const a=incs();a.push(o);localStorage.setItem('incidents',JSON.stringify(a));
+  INC.forEach(([id])=>{if(id!='iDate')$(id).value=''});
+  drawInc();say('Incident opgeslagen.');
+}
+function delInc(i){const a=incs();a.splice(i,1);localStorage.setItem('incidents',JSON.stringify(a));drawInc()}
+function summary(i){
+  const a=incs(),o=a[i];
+  const lines=[['Datum',o.iDate],['Plaats',o.iPlace],['Beschrijving',o.iWhat],['Eigenaar andere hond',o.iOwner],
+    ['Dierenartskosten',o.iCost?o.iCost+' euro':''],['Politienummer',o.iCase]]
+    .filter(r=>r[1]).map(r=>'• '+r[0]+': '+r[1]).join('\n');
+  const txt='Incident\n'+lines+'\n\nHond: '+($('dname').value||'')+'\nGemaakt met de app Veilige hondenroute';
+  if(navigator.share)navigator.share({text:txt});
+  else prompt('Kopieer dit overzicht en geef het aan je verzekering:',txt);
+}
+function drawInc(){
+  const a=incs(),l=$('incList');
+  l.innerHTML=a.length?a.map((o,i)=>'<div style="padding:9px 0;border-top:1px solid var(--line)">'
+    +'<div style="display:flex;gap:8px;align-items:center"><b style="font-size:14px;flex:1">'+(o.iDate||new Date(o.t).toLocaleDateString('nl-NL'))+' — '+(o.iPlace||'geen plaats')+'</b>'
+    +'<span style="color:var(--muted);font-size:12px">'+(o.iCost?o.iCost+' €':'')+'</span></div>'
+    +'<div style="display:flex;gap:8px;margin-top:8px">'
+    +'<button class="btn ghost" style="margin:0;padding:9px;font-size:13px" onclick="summary('+i+')">📋 Overzicht voor verzekering</button>'
+    +'<button class="btn ghost" style="margin:0;width:auto;padding:9px 12px;font-size:13px" onclick="delInc('+i+')">Verwijderen</button>'
+    +'</div></div>').join(''):'<small class="hint">Nog geen incident vastgelegd.</small>';
+  const total=a.reduce((s,o)=>s+(+o.iCost||0),0);
+  $('incSum').innerHTML=a.length?'<small class="hint">Totale kosten: <b>'+total+' euro</b> in '+a.length+' incidenten.</small>':'';
+}
+// ---- herinneringen ----
+const REM=[['rVac','Vaccinatie'],['rWorm','Ontworming'],['rGroom','Trimmen']];
+function remDays(d){return Math.ceil((new Date(d+'T00:00:00')-new Date())/86400000)}
+function saveRem(){
+  const o={};REM.forEach(([id])=>{if($(id).value)o[id]=$(id).value});
+  localStorage.setItem('rem',JSON.stringify(o));drawRem();alert('Herinneringen opgeslagen ✅');
+}
+function drawRem(){
+  const o=JSON.parse(localStorage.getItem('rem')||'{}');
+  REM.forEach(([id])=>{if(o[id])$(id).value=o[id]});
+  const rows=REM.filter(([id])=>o[id]).map(([id,name])=>{
+    const d=remDays(o[id]);
+    const col=d<0?'var(--muted)':d<=7?'var(--orange)':'var(--green)';
+    const txt=d<0?('te laat: '+Math.abs(d)+' dagen'):d===0?'vandaag':(d+' dagen te gaan');
+    return '<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line)">'
+      +'<b style="font-size:14px;flex:1">'+name+'</b>'
+      +'<span style="color:'+col+';font-weight:700;font-size:13px">'+txt+'</span></div>';
+  });
+  $('remList').innerHTML=rows.length?rows.join(''):'<small class="hint">Nog geen herinnering ingesteld.</small>';
+  const soon=REM.filter(([id])=>o[id]&&remDays(o[id])<=7&&remDays(o[id])>=0);
+  if(soon.length)setTimeout(()=>say('Herinnering: '+soon.map(([id,n])=>n).join(' en ')+' is bijna.'),1200);
+}
+// ---- gezondheid ----
+const LEVELS={
+ low:{c:'var(--green)',t:'🟢 Laag risico',m:'Houd het in de gaten. Wordt het niet binnen een paar dagen beter, ga naar de dierenarts.'},
+ mid:{c:'var(--orange)',t:'🟠 Gemiddeld',m:'Neem vandaag of morgen contact op met de dierenarts en beschrijf de situatie.'},
+ high:{c:'var(--red)',t:'🔴 Spoed',m:'Bel nu de dierenarts of ga naar de kliniek. Stel dit niet uit.'}
+};
+$('sym').onchange=e=>{
+  const v=e.target.value,b=$('symbox');
+  if(!v){b.innerHTML='';return}
+  const L=LEVELS[v];
+  b.innerHTML='<div style="background:'+L.c+';color:#fff;border-radius:14px;padding:12px">'
+   +'<b>'+L.t+'</b><br><span style="line-height:1.9">'+L.m+'</span></div>'
+   +'<small class="hint">Deze uitleg wacht nog op een betrouwbare bron. Tot dan is dit een algemene richtlijn, geen diagnose.</small>';
+};
+function shots(){return JSON.parse(localStorage.getItem('dogshots')||'[]')}
+function drawShots(){
+  const a=shots(),l=$('hlist');
+  if(!a.length){l.innerHTML='<small class="hint">Nog geen foto opgeslagen.</small>';return}
+  l.innerHTML=a.map((s,i)=>'<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">'
+   +'<img src="'+s.d+'" style="width:46px;height:46px;border-radius:10px;object-fit:cover">'
+   +'<small class="hint" style="margin:0;flex:1">'+new Date(s.t).toLocaleDateString('nl-NL')+'</small>'
+   +'<button class="btn ghost" style="margin:0;width:auto;padding:8px 12px" onclick="delShot('+i+')">Verwijderen</button></div>').join('');
+}
+function delShot(i){const a=shots();a.splice(i,1);localStorage.setItem('dogshots',JSON.stringify(a));drawShots()}
+$('himg').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas'),S=360;
+      const k=Math.min(im.width,im.height);c.width=S;c.height=S;
+      const g=c.getContext('2d');
+      g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);
+      const a=shots();a.push({t:Date.now(),d:c.toDataURL('image/jpeg',.7)});
+      try{localStorage.setItem('dogshots',JSON.stringify(a.slice(-12)))}catch(err){alert('Het geheugen is vol. Verwijder een paar oude foto\'s.')}
+      drawShots();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+};
+// ---- rasprofiel ----
+const BREED_FIELDS=[
+ ['Groep','Waakhond, herder, jager of gezelschap'],
+ ['Met kinderen','Goed, met voorzichtigheid of ongeschikt'],
+ ['Met andere honden','Sociaal, onverschillig of agressief'],
+ ['Beweegbehoefte','Weinig, gemiddeld, veel'],
+ ['Grootte en gewicht','—'],
+ ['Trainingsbehoefte','Weinig of veel, en welke training'],
+ ['Tolerantie hitte en kou','Gevoelig of bestendig'],
+ ['Vachtverzorging','Hoe vaak per week']
+];
+function breedBox(){
+  const name=$('dbreed').value.trim(), box=$('breedbox');
+  if(!name){
+    box.innerHTML='<small class="hint">Vul het ras in bij Mijn hond om het hier te zien.</small>';
+    return;
+  }
+  const BICHON={
+    naam:'Bichon Frise',groep:'Toy — gezelschapshond',kinderen:'Erg aanhankelijk; gaat goed met kinderen en andere huisdieren.',
+    honden:'Sociaal en vriendelijk.',sport:'Ongeveer 30 minuten per dag.',maat:'23–28 cm hoog, 4–7 kg, levensduur ruim 12 jaar.',
+    training:'Vrolijk en speels, makkelijk te leren.',klimaat:'Gevoelig voor hitte door de dikke vacht; verzorging dagelijks, trimmen elke paar maanden.',
+    gezondheid:'Vaker voorkomend bij dit ras: loszittende knieschijf, allergieën, staar, blaasstenen, portosystemische shunt en diabetes.'
+  };
+  const isB=name.toLowerCase().indexOf('bichon')>-1;
+  let h='<b style="color:var(--green)">Ras: '+name+'</b>';
+  if(isB){
+    h+='<small class="hint">Bron: PDSA, rasinformatie Bichon Frise.</small>';
+    h+='<div style="margin-top:8px">';
+    [['Groep',BICHON.groep],['Met kinderen',BICHON.kinderen],['Met andere honden',BICHON.honden],
+     ['Beweegbehoefte',BICHON.sport],['Grootte en gewicht',BICHON.maat],['Karakter',BICHON.training],
+     ['Vacht en klimaat',BICHON.klimaat],['Gezondheid',BICHON.gezondheid]].forEach(f=>{
+      h+='<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:flex-start">'
+        +'<b style="font-size:13.5px;min-width:115px">'+f[0]+'</b>'
+        +'<small class="hint" style="margin:0;flex:1">'+f[1]+'</small></div>';
+    });
+    h+='</div>';
+    h+='<a class="btn ghost" style="margin:10px 0 4px;padding:11px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/puppies-dogs/small-dogs/bichon-frise">PDSA — Bichon Frise</a>';
+  }else{
+    h+='<small class="hint">Voor dit ras is nog geen bron toegevoegd. De algemene regels hieronder gelden wel.</small>';
+    h+='<div style="margin-top:8px">';
+    ['Groep','Met kinderen','Met andere honden','Beweegbehoefte','Grootte en gewicht','Training','Vacht en klimaat','Gezondheid'].forEach(v=>{
+      h+='<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:flex-start">'
+        +'<b style="font-size:13.5px;min-width:115px">'+v+'</b>'
+        +'<small class="hint" style="margin:0;flex:1">Niet ingevuld</small></div>';
+    });
+    h+='</div>';
+  }
+  h+='<small class="hint">Wat je zelf over je hond hebt vastgelegd ('+[$('dbreed').value,$('dsize').value,$('dtemp').value].filter(Boolean).join(' • ')+') gaat vóór deze tabel.</small>';
+  box.innerHTML=h;
+}
+// ---- kaart ----
+const MAPBOX_TOKEN='pk.eyJ1IjoiYWYxMTM4Njg5IiwiYSI6ImNteG1rcDdiajBibWUyeHBleWt2ZzYyZWEifQ.uG89xREX_L_ddJ_6cNW6Nw';
+function dark(){return document.documentElement.classList.contains('dark')}
+function styleUrl(){
+  const s=dark()?'navigation-night-v1':'streets-v12';
+  return 'https://api.mapbox.com/styles/v1/mapbox/'+s+'/tiles/{z}/{x}/{y}?access_token='+MAPBOX_TOKEN}
+const map=L.map('map',{zoomControl:true,attributionControl:false}).setView([52.08,4.31],14);
+let tiles=L.tileLayer(styleUrl(),{tileSize:512,zoomOffset:-1,maxZoom:19}).addTo(map);
+function restyle(){map.removeLayer(tiles);tiles=L.tileLayer(styleUrl(),{tileSize:512,zoomOffset:-1,maxZoom:19}).addTo(map)}
+function dist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
+ const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// nuttige plekken — active:false betekent uit tot afspraak met de eigenaar
+const POIS=[
+ {n:'Dierenartskliniek',t:'vet',lat:52.0835,lng:4.3135,active:true},
+ {n:'Dierenwinkel',t:'shop',lat:52.0805,lng:4.3060,active:true},
+ {n:'Hondenpark',t:'park',lat:52.0870,lng:4.3050,active:true},
+ {n:'Hondvriendelijk café',t:'cafe',lat:52.0788,lng:4.3180,active:false}
+];
+const ICONS={vet:'🏥',shop:'🛍️',park:'🌳',cafe:'☕'};
+const LABELS={vet:'Dierenarts',shop:'Dierenwinkel',park:'Hondenpark',cafe:'Hondvriendelijk café'};
+function poiLayer(){
+  const g=L.layerGroup();
+  POIS.forEach(p=>{
+    const dim=p.active?'':' filter:grayscale(1);opacity:.45;';
+    const icon=L.divIcon({className:'',html:'<div class="poi" style="'+dim+'">'+ICONS[p.t]+'</div>',
+      iconSize:[28,28],iconAnchor:[14,14]});
+    L.marker([p.lat,p.lng],{icon:icon}).addTo(g)
+     .bindPopup('<b>'+p.n+'</b><br><small>'+LABELS[p.t]+(p.active?'':' — nog niet actief')+'</small>');
+  });
+  return g;
+}
+map.createPane('pois');
+let pois=poiLayer().addTo(map);
+let reports=JSON.parse(localStorage.reports||'[]'),layer=L.layerGroup().addTo(map),me=null,first=true;
+function kindOf(t){return (t=='Weg afgesloten / werkzaamheden')?'work':'danger'}
+// kleuren voor de veiligheidsring
+const RING={safe:'#38a169',warn:'#e2761b',danger:'#c4382f'};
+let ring=null,ringColor=null;
+function defaultRadius(){return ($('dsize').value=='Klein'||$('dtemp').value=='Agressief')?250:150}
+function ringRadius(){
+  const v=parseInt(localStorage.getItem('alertR')||'0',10);
+  return v>=10?v:defaultRadius();
+}
+function setAlertRadius(v){
+  localStorage.setItem('alertR',v);
+  const n=$('alertNow'); if(n)n.textContent=v+' m';
+  if(me){drawRing();draw()}
+}
+function loadAlertRadius(){
+  const v=parseInt(localStorage.getItem('alertR')||'0',10);
+  const r=$('alertRange'), n=$('alertNow'); if(!r)return;
+  const val=v>=10?v:defaultRadius();
+  r.value=val; if(n)n.textContent=val+' m';
+}
+function riskOf(d){const R=ringRadius();return d<=R*0.45?'danger':(d<=R?'warn':'safe')}
+function drawRing(){
+  if(!me)return;
+  const R=ringRadius();
+  let worst='safe';
+  reports.forEach(r=>{const k=riskOf(dist(me,r));if(k=='danger')worst='danger';else if(k=='warn'&&worst!='danger')worst='warn'});
+  const c=RING[worst];
+  if(ring){map.removeLayer(ring);ring=null}
+  ring=L.circle([me.lat,me.lng],{radius:R,color:c,weight:2,opacity:.85,
+    fillColor:c,fillOpacity:.10,dashArray:worst=='safe'?null:'6 6'}).addTo(map);
+  ringColor=worst;
+  return worst;
+}
+const MAXAGE=30*86400000;                       // 30 dagen, daarna weg
+function ageOf(t){return (Date.now()-t)/86400000}
+function pruneOld(){
+  const before=reports.length;
+  reports=reports.filter(r=>ageOf(r.t)<=30);
+  if(reports.length!==before)localStorage.reports=JSON.stringify(reports);
+}
+function draw(){
+  layer.clearLayers();
+  const cs=getComputedStyle(document.documentElement);
+  reports.forEach(r=>{
+    const k=kindOf(r.type);
+    const base=k=='work'?cs.getPropertyValue('--orange').trim():cs.getPropertyValue('--red').trim();
+    const lvl=me?riskOf(dist(me,r)):'safe';
+    const days=ageOf(r.t);
+    // ver weg = rustig grijs, dichtbij = eigen kleur, heel dichtbij = vol
+    const c=lvl=='safe'?'#9aa0a6':base;
+    let op=lvl=='safe'?.18:(lvl=='warn'?.30:.50);
+    if(days>21)op=op*0.35;                       // ouder dan 3 weken: nauwelijks zichtbaar
+    else if(days>14)op=op*0.6;                   // ouder dan 2 weken: vervaagd
+    L.circle([r.lat,r.lng],{radius:60,color:c,fillColor:c,fillOpacity:op,weight:lvl=='danger'?3:2}).addTo(layer)
+     .bindPopup((k=='work'?'🚧 ':'⚠️ ')+r.type+"<br><small>"+T('poi.age')+Math.round(days)+T('poi.days')+(days>14?' · '+T('poi.old'):'')+"</small>"+"<br><a href='#' onclick='del("+r.t+");return false'>"+T('poi.del')+"</a>");
+  });
+  drawRing();
+}
+function del(t){reports=reports.filter(r=>r.t!=t);localStorage.reports=JSON.stringify(reports);draw()}
+function add(lat,lng){
+  const type=prompt('Soort gevaar?\n1 = Loslopende hond\n2 = Agressieve hond\n3 = Eerdere aanval\n4 = Weg afgesloten / werkzaamheden','2');
+  if(!type)return;
+  reports.push({lat,lng,type:{1:'Loslopende hond',2:'Agressieve hond',3:'Plek van aanval',4:'Weg afgesloten / werkzaamheden'}[type]||'Gevaar',t:Date.now()});
+  localStorage.reports=JSON.stringify(reports);draw();
+}
+map.on('click',e=>add(e.latlng.lat,e.latlng.lng));
+$('report').onclick=()=>{me?add(me.lat,me.lng):alert('Je locatie is nog niet bekend. Geef GPS-toegang.')};
+$('walkBtn').onclick=()=>{
+  if(!me)return alert('Locatie nog niet bekend. Geef GPS-toegang.');
+  map.setView([me.lat,me.lng],17);
+  say('Wandeling gestart.');
+  alert('Wandeling gestart 👣\n\nBij gevaar dichtbij verschijnt bovenin een waarschuwing.');
+};
+// ---- groene route ----
+let detourObj=null;
+function alertBox(msg){
+  const al=$('alert');al.style.display='block';
+  al.innerHTML='⚠️ '+msg+'<br><button class="btn" style="background:#fff;color:var(--red)" onclick="safeRoute()">🟢 Groene alternatieve route tonen</button>';
+}
+
+// ================= TALEN / ZABAN-HA =================
+// Elke taal is één blok hieronder. Een taal toevoegen = één blok erbij zetten.
+const I18N={
+ nl:{
+  _name:'Nederlands',_dir:'ltr',
+  'app.title':'Veilige hondenroute',
+  'nav.map':'Kaart','nav.dog':'Mijn hond','nav.owner':'Ik','nav.sos':'Spoed','nav.learn':'Tips',
+  'hdr.theme':'Dag- en nachtmodus','hdr.cb':'Kleurenblindmodus','hdr.a11y':'Blindmodus','hdr.lang':'Taal',
+  'map.safe':'Route veilig','map.danger':'Gevaar dichtbij','map.walk':'Start de wandeling',
+  'map.green':'Groene alternatieve route tonen','map.report':'Gevaarlijke hond melden op mijn huidige plek',
+  'map.hint':'Gevaarpunt: tik op de kaart. Meldingen blijven voorlopig alleen op dit toestel.',
+  'warn.danger':'Gevaar op ','warn.blocked':'Weg afgesloten op ','warn.meter':' meter: ',
+  'warn.advice.d':'Kies een andere route en blijf uit de rode cirkel.',
+  'warn.advice.w':'Vervolg deze route niet en neem een andere weg.',
+  'route.safe':'De groene route is veilig.','route.unsafe':'Groene route voorgesteld, maar gevaar binnen ',
+  'route.from':' meter van deze route.','route.recalc':'Groene route opnieuw berekenen',
+  'sos.call':'Noodgesprek','sos.share':'Mijn locatie naar een vertrouwd persoon sturen',
+  'route.safe':'De groene route is veilig.','route.clash':'Deze route kruist gevaar: nog ','route.meter':' meter.','route.len':'Afstand: ','route.min':'  ·  Tijd: ','route.minu':' min  ·  ','route.checks':' punten gecontroleerd','route.nogps':'Je locatie is nog niet bekend.','route.offline':'Route voorgesteld zonder online berekening.',
+ 'route.safe':'Die grüne Route ist sicher.','route.clash':'Diese Route kreuzt Gefahr: noch ','route.meter':' m.','route.len':'Strecke: ','route.min':'  ·  Zeit: ','route.minu':' Min  ·  ','route.checks':' Punkte geprüft','route.nogps':'Dein Standort ist noch nicht bekannt.','route.offline':'Route ohne Online-Berechnung vorgeschlagen.',
+ 'map.nearby':'Dichtbij',
+ 'map.nearby':'In der Nähe',
+ 'ui.pick':'Sprache wählen',
+ 'ui.close':'Schließen',
+ 'nav.map':'Karte',
+ 'nav.dog':'Mein Hund',
+ 'nav.owner':'Ich',
+ 'nav.sos':'Notfall',
+ 'nav.learn':'Tipps',
+ 'w1.t':'Diese App ist bei jedem Schritt dabei',
+ 'w1.p':'Sieh dir die Karte deiner Nachbarschaft an und wo freilaufende oder aggressive Hunde gemeldet wurden. Bring deinen Hund sicher nach draußen.',
+ 'w2.t':'Finde deine sichere Route',
+ 'w2.p':'Bei Gefahr in der Nähe warnt die App und schlägt eine grüne Alternativroute vor.',
+ 'w3.t':'Jeder mit einem Hund hilft mit',
+ 'w3.p':'Jede Meldung macht die Nachbarschaft für alle sicherer. Probiere es jetzt aus.',
+ 'w4.t':'Diese App ist für alle da',
+ 'w.next':'Weiter ›',
+ 'w.skip':'Überspringen',
+ 'w.go':'Los geht’s ✔',
+ 'c.dog':'Dein Hund',
+ 'c.hint':'Vervollständige dein Profil unter Mein Hund',
+ 'c.safe':'Route sicher',
+ 'c.danger':'Gefahr in der Nähe',
+ 'btn.walk':'👣 Spaziergang starten',
+ 'btn.green':'🟢 Grüne Alternativroute zeigen',
+ 'map.hint':'Gefahrenpunkt: tippe auf die Karte. Meldungen bleiben vorerst nur auf diesem Gerät.',
+ 'btn.report':'⚠️ Gefährlichen Hund an meinem Standort melden',
+ 'd.photo':'Foto des Hundes (optional)',
+ 'd.choose':'🖼️ Foto wählen',
+ 'd.del':'Löschen',
+ 'd.name':'Name des Hundes',
+ 'd.breed':'Rasse',
+ 'd.age':'Alter (Jahre)',
+ 'd.size':'Größe',
+ 'd.small':'Klein',
+ 'd.medium':'Mittel',
+ 'd.large':'Groß',
+ 'd.temp':'Charakter',
+ 'd.t1':'Ruhig und freundlich',
+ 'd.t2':'Ängstlich',
+ 'd.t3':'Schwierig mit anderen Hunden',
+ 'd.t4':'Aggressiv',
+ 'd.note':'Bemerkungen (verletzt? geimpft?)',
+ 'd.save':'Speichern',
+ 'r.title':'Erinnerungen',
+ 'r.hint':'Trage die Daten ein; die App warnt einige Tage vorher.',
+ 'r.vac':'Nächste Impfung',
+ 'r.worm':'Nächste Entwurmung',
+ 'r.groom':'Trimmen',
+ 'r.save':'Erinnerungen speichern',
+ 'o.who':'Wer geht mit dem Hund?',
+ 'o.adult':'Erwachsener',
+ 'o.teen':'Jugendlicher',
+ 'o.kid':'Kind',
+ 'o.nood':'Notrufnummer',
+ 'o.friend':'Nummer einer Vertrauensperson',
+ 's.keep':'Für genau diesen Moment — ohne Internet',
+ 's.notlaw':'Diese App ist keine Rechtsberatung.',
+ 's.law2':'Das Recht ist in jedem Land anders. Frage eine Juristin oder deine Versicherung.',
+ 's.check':'Nach einem Vorfall — Checkliste',
+ 's.check2':'Diese Checkliste gilt fast überall, aber Versicherungs- und Anspruchsregeln unterscheiden sich.',
+ 's.country':'Land und offizielle Stelle',
+ 's.choose':'Wähle dein Land',
+ 's.appnote':'Die App urteilt nicht selbst; sie verweist auf die offizielle Stelle deines Landes.',
+ 'i.title':'Vorfall melden (für die Versicherung)',
+ 'i.date':'Datum des Vorfalls',
+ 'i.place':'Ort des Vorfalls',
+ 'i.what':'Was ist passiert?',
+ 'i.save':'Meldung speichern',
+ 'i.keep':'Es wird nichts verschickt; Meldungen bleiben auf diesem Gerät.',
+ 's.call':'📞 Notruf',
+ 's.share':'📍 Meinen Standort an eine Vertrauensperson senden',
+ 's.sosnote':'Die App ruft nicht automatisch die Polizei; dieser Knopf wählt die Notrufnummer.',
+ 't.title':'Wissenswertes über Hunde',
+ 't.h1':'🐶 Den Hund verstehen',
+ 't.breed':'Die Rasse deines Hundes',
+ 't.breed0':'Trage die Rasse unter Mein Hund ein, um sie hier zu sehen.',
+ 't.free':'Wenn ein freilaufender Hund auf dich zukommt',
+ 't.free2':'Dieselbe Anleitung steht auch unter Notfall, damit sie im Moment sichtbar ist.',
+ 't.free3':'Dieser Text stützt sich auf allgemeine Erfahrung; eine offizielle Quelle fehlt noch.',
+ 't.body':'Körpersprache des Hundes',
+ 't.body2':'Den eigenen Hund besser kennenlernen',
+ 't.body3':'Schrittweise andere Hunde kennenlernen',
+ 't.soon':'Text aus verlässlicher Quelle folgt noch.',
+ 't.soon2':'Text aus verlässlicher Quelle folgt noch — der wichtigste Teil.',
+ 't.h2':'🍖 Futter und Fütterung',
+ 't.f1':'Was ein Hund nicht fressen darf',
+ 't.f2':'Wie viel Futter am Tag',
+ 't.f3':'Futter umstellen',
+ 't.h3':'🩺 Gesundheit',
+ 't.notvet':'Diese App ist kein Tierarzt.',
+ 't.sym':'Symptomhilfe — wie dringend ist es?',
+ 't.sym0':'— Symptom wählen —',
+ 't.photo':'Fotoakte des Hundes',
+ 't.addphoto':'📷 Foto mit Datum hinzufügen',
+ 't.vac':'Impfungen und Termine',
+ 't.prev':'Vorsorge: Parasiten, Gewicht, Haut und Fell',
+ 't.weather':'Sommerhitze und Winterkälte',
+ 't.next':'Kommende Teile',
+ 'f1.c1':'Schokolade und Kakao',
+ 'f1.c2':'Weintrauben, Rosinen und Korinthen',
+ 'f1.c3':'Zwiebel, Knoblauch, Lauch, Schnittlauch',
+ 'f1.c4':'Xylit',
+ 'f1.c5':'Alkohol und Koffein',
+ 'f1.c6':'Macadamianüsse, Muskatnuss, Avocado',
+ 'f1.c7':'Gekochte Knochen und Knochensplitter',
+ 'f1.c8':'Fettes Essen, Reste und Tischabfälle',
+ 'f1.c9':'Rohe Kartoffel',
+ 'f1.br':'Quellen und mehr dazu:',
+ 'f1.tw':'Im Zweifel sofort den Tierarzt anrufen. Nicht abwarten.',
+ 'f2.a':'Mit der Angabe auf der Packung beginnen und die Portion täglich abwiegen.',
+ 'f2.b':'Ein kleiner Hund hat einen kleinen Magen: zwei oder drei kleinere Mahlzeiten statt einer großen.',
+ 'f2.c':'Direkt vor oder nach dem Fressen nicht intensiv bewegen.',
+ 'f2.d':'Immer Wasser anbieten, aber übermäßiges Trinken vermeiden.',
+ 'f2.br':'Quelle: PDSA (Ernährung) und VCA (kleine Hunde).',
+ 'f3.d1':'Tag 1–3:',
+ 'f3.d2':'Tag 4–10:',
+ 'f3.d3':'Tag 10–14:',
+ 'sym.1':'Schwarzer oder kahler Fleck auf der Haut',
+ 'sym.2':'Starker Juckreiz',
+ 'sym.3':'Ein Tag lustlos',
+ 'sym.4':'Ein- oder zweimal erbrechen',
+ 'sym.5':'Einen Tag oder länger nichts fressen',
+ 'sym.6':'Durchfall ohne Blut',
+ 'sym.7':'Wiederholtes Erbrechen oder häufig gelbes Erbrechen',
+ 'sym.8':'Blut im Stuhl oder Erbrochenen',
+ 'sym.9':'Atemnot oder Krampfanfall',
+ 'sym.10':'Gegenstand, Schokolade, Zwiebel oder Traube verschluckt',
+ 'lvl.low':'Geringes Risiko',
+ 'lvl.mid':'Mittel',
+ 'lvl.high':'Dringend',
+ 'bd.1':'Gruppe',
+ 'bd.2':'Mit Kindern',
+ 'bd.3':'Mit anderen Hunden',
+ 'bd.4':'Bewegungsbedarf',
+ 'bd.5':'Größe und Gewicht',
+ 'bd.6':'Trainingsbedarf',
+ 'bd.7':'Hitze- und Kälteverträglichkeit',
+ 'bd.8':'Fellpflege',
+ 'bd.9':'Nicht eingetragen',
+ 'src.rspca':'RSPCA — giftiges Futter',
+ 'src.aspca':'ASPCA — verbotene Lebensmittel',
+ 'src.pdsa':'PDSA — Vergiftung',
+ 'src.avma':'AVMA — Gefahren im Haus',
+ 'src.pdsa2':'PDSA — Hundeernährung',
+ 'src.vca':'VCA — kleine Rassen',
+ 'src.bf':'PDSA — Bichon Frise',
+ 'alert.title':'Waarschuwingsafstand',
+ 'alert.hint':'Hoe groot de groene ring om je heen is. Een grotere ring waarschuwt eerder, maar maakt een vrije route lastiger.',
+ 'alert.title':'Warnabstand',
+ 'alert.hint':'Wie groß der grüne Ring um dich ist. Ein größerer Ring warnt früher, erschwert aber eine freie Route.',
+ 'poi.age':'Laatste melding: ',
+ 'poi.days':' dagen geleden',
+ 'poi.old':'oud',
+ 'poi.del':'Verwijderen',
+ 'poi.age':'Letzte Meldung: ',
+ 'poi.days':' Tage her',
+ 'poi.old':'alt',
+ 'poi.del':'Löschen',
+ 'home.title':'Wat wil je doen?',
+ 'home.dog':'Mijn hond',
+ 'home.learn':'Weetjes',
+ 'home.health':'Gezondheid',
+ 'home.sos':'Spoed',
+ 'home.gps':'Voor waarschuwingen moet de locatietoegang aan staan. Zonder locatie kan de app je positie niet volgen.',
+ 'home.title':'Was möchtest du tun?',
+ 'home.dog':'Mein Hund',
+ 'home.learn':'Wissen',
+ 'home.health':'Gesundheit',
+ 'home.sos':'Notfall',
+ 'home.gps':'Für Warnungen muss der Standortzugriff an sein. Ohne Standort kann die App deine Position nicht verfolgen.',
+ 're.title':'Introductie',
+ 're.hint':'De eerste uitleg zie je alleen bij het eerste gebruik. Hier kun je die opnieuw bekijken en je keuze (volwassene, tiener of kind) veranderen.',
+ 're.btn':'Introductie opnieuw bekijken',
+ 're.title':'Einführung',
+ 're.hint':'Die erste Erklärung erscheint nur beim ersten Mal. Hier kannst du sie erneut ansehen und deine Wahl ändern (Erwachsener, Jugendlicher oder Kind).',
+ 're.btn':'Einführung erneut ansehen',
+ 'step.i1.t':'Zet je locatie aan',
+ 'step.i1.p':'De app vraagt om je locatie. Geef toestemming, anders weet de app niet waar je loopt en kan er geen waarschuwing komen.',
+ 'step.i2.t':'Vul het profiel van je hond in',
+ 'step.i2.p':'Vul naam, ras, grootte en karakter in. Hoe kleiner of hoe feller je hond, hoe eerder de app waarschuwt.',
+ 'step.i3.t':'Bekijk de ring om je heen',
+ 'step.i3.p':'Groen is rustig, oranje betekent opletten, rood betekent gevaar dichtbij.',
+ 'step.i4.t':'Tik op de kaart om te melden',
+ 'step.i4.p':'Zag je een loslopende of agressieve hond, of is de weg opgebroken? Tik op die plek en kies het soort melding.',
+ 'step.i5.t':'Loop je wandeling',
+ 'step.i5.p':'Met Start de wandeling blijft de app je volgen en waarschuwt hij onderweg.',
+ 'step.i6.t':'Kies een andere route',
+ 'step.i6.p':'Bij rood verschijnt de knop voor de groene route. Die tekent een korte weg om het gevaar heen.',
+ 'step.i7.t':'In nood: één tik',
+ 'step.i7.p':'In het tabblad Spoed staan de noodknop, de uitleg over loslopende honden en de checklist na een incident.',
+ 'k1.t':'Locatie aan',
+ 'k1.p':'Zet de knop aan. Anders weet de app niet waar je bent.',
+ 'k2.t':'Vertel over je hond',
+ 'k2.p':'Vul de naam in en hoe groot de hond is.',
+ 'k3.t':'Groen is goed',
+ 'k3.p':'Groen betekent: alles rustig. Loop maar door.',
+ 'k4.t':'Rood is stoppen',
+ 'k4.p':'Rood betekent: hier niet lopen. Ga terug en zeg het tegen een grote mensen.',
+ 'step.i1.t':'Standort einschalten',
+ 'step.i1.p':'Die App fragt nach deinem Standort. Erlaube es, sonst kann sie dich nicht warnen.',
+ 'step.i2.t':'Profil deines Hundes ausfüllen',
+ 'step.i2.p':'Name, Rasse, Größe und Charakter. Je kleiner oder schärfer, desto früher die Warnung.',
+ 'step.i3.t':'Sieh dir den Ring an',
+ 'step.i3.p':'Grün ist ruhig, orange heißt aufpassen, rot heißt Gefahr in der Nähe.',
+ 'step.i4.t':'Auf die Karte tippen',
+ 'step.i4.p':'Freilaufender oder aggressiver Hund oder gesperrte Straße? Tippe auf die Stelle und wähle die Art.',
+ 'step.i5.t':'Geh deine Runde',
+ 'step.i5.p':'Mit Spaziergang starten folgt die App dir und warnt unterwegs.',
+ 'step.i6.t':'Wähle eine andere Route',
+ 'step.i6.p':'Bei Rot erscheint die grüne Route und zeichnet einen kurzen Weg um die Gefahr.',
+ 'step.i7.t':'Im Notfall: ein Tipp',
+ 'step.i7.p':'Im Tab Notfall stehen Notruf, Anleitung und Checkliste.',
+ 'k1.t':'Standort an',
+ 'k1.p':'Schalte ihn ein. Sonst weiß die App nicht, wo du bist.',
+ 'k2.t':'Erzähl von deinem Hund',
+ 'k2.p':'Trage den Namen und die Größe ein.',
+ 'k3.t':'Grün ist gut',
+ 'k3.p':'Grün heißt: alles ruhig. Geh weiter.',
+ 'k4.t':'Rot heißt stehen',
+ 'k4.p':'Rot heißt: hier nicht gehen. Dreh um und sag es einem Erwachsenen.',
+ 'go.title':'Voor je de deur uitgaat',
+ 'go.hint':'Vink af wat je bij je hebt. Wat je aankruist, blijft onthouden.',
+ 'go.law':'Let op: in de meeste landen is een aangelijnde hond en een identificatiepenning verplicht in de openbare ruimte. De precieze boetes verschillen per land en staan hier nog niet, want de officiële bron moet er nog bij.',
+ 'beh.title':'Onderweg met je hond',
+ 'beh.1':'Ruim de behoefte van je hond op. Dat is op de meeste plekken verplicht en het houdt de buurt leefbaar.',
+ 'beh.2':'Houd je hond kort bij je als er kinderen, fietsers of andere honden aankomen.',
+ 'beh.3':'Komt er een loslopende hond op je af? Blijf niet staan, ren niet weg, en loop rustig achteruit. De volledige uitleg staat bij Spoed.',
+ 'beh.4':'Je bent als eigenaar verantwoordelijk voor schade die je hond veroorzaakt. Wissel bij een aanval naam, adres en nummer uit.',
+ 'beh.5':'Twijfel je? Wijk uit naar de andere kant van de straat. Dat is oplettendheid, geen zwakte.',
+ 'go.title':'Bevor du losgehst',
+ 'go.hint':'Hake ab, was du dabei hast. Deine Haken bleiben gespeichert.',
+ 'go.law':'Hinweis: In den meisten Ländern sind Leine und Erkennungsmarke im öffentlichen Raum Pflicht. Die genauen Bussgelder unterscheiden sich je Land und fehlen hier noch, weil die offizielle Quelle noch fehlt.',
+ 'beh.title':'Unterwegs mit dem Hund',
+ 'beh.1':'Räume die Hinterlassenschaft deines Hundes weg. Das ist fast überall Pflicht und hält die Nachbarschaft lebenswert.',
+ 'beh.2':'Halte den Hund kurz, wenn Kinder, Radfahrer oder andere Hunde kommen.',
+ 'beh.3':'Kommt ein freilaufender Hund auf dich zu? Nicht stehen bleiben, nicht rennen, ruhig zurückgehen. Die ganze Anleitung steht unter Notfall.',
+ 'beh.4':'Als Halter haftest du für Schäden, die dein Hund verursacht. Tausche bei einem Angriff Name, Adresse und Nummer.',
+ 'beh.5':'Unsicher? Geh auf die andere Strassenseite. Das ist Aufmerksamkeit, keine Schwäche.',
+ 're.read':'Dit is de introductie. Kies onderaan wie met de hond wandelt: volwassene, tiener of kind.',
+ 're.read':'Das ist die Einführung. Wähle unten, wer mit dem Hund geht: Erwachsener, Jugendlicher oder Kind.',
+ 'ghost.ok':'Opgeslagen ✅'
+ },
+ en:{
+  _name:'English',_dir:'ltr',
+  'app.title':'Safe Dog Route',
+  'nav.map':'Map','nav.dog':'My dog','nav.owner':'Me','nav.sos':'Emergency','nav.learn':'Tips',
+  'hdr.theme':'Day and night mode','hdr.cb':'Colour-blind mode','hdr.a11y':'Blind mode','hdr.lang':'Language',
+  'map.safe':'Route safe','map.danger':'Danger nearby','map.walk':'Start the walk',
+  'map.green':'Show the green alternative route','map.report':'Report a dangerous dog at my location',
+  'map.hint':'Danger point: tap the map. Reports stay on this device for now.',
+  'warn.danger':'Danger at ','warn.blocked':'Road closed at ','warn.meter':' m: ',
+  'warn.advice.d':'Choose another route and stay out of the red circle.',
+  'warn.advice.w':'Do not continue on this route; take another way.',
+  'route.safe':'The green route is safe.','route.unsafe':'Green route suggested, but danger within ',
+  'route.from':' m of this route.','route.recalc':'Recalculate the green route',
+  'sos.call':'Emergency call','sos.share':'Send my location to a trusted person',
+  'route.safe':'The green route is safe.','route.clash':'This route crosses danger: ','route.meter':' m left.','route.len':'Distance: ','route.min':'  ·  Time: ','route.minu':' min  ·  ','route.checks':' points checked','route.nogps':'Your location is not known yet.','route.offline':'Route suggested without online calculation.',
+ 'map.nearby':'Nearby',
+ 'ui.pick':'Choose your language',
+ 'ui.close':'Close',
+ 'nav.map':'Map',
+ 'nav.dog':'My dog',
+ 'nav.owner':'Me',
+ 'nav.sos':'Emergency',
+ 'nav.learn':'Tips',
+ 'w1.t':'This app is with you on every walk',
+ 'w1.p':'See your neighbourhood map and where loose or aggressive dogs have been reported. Walk your dog safely.',
+ 'w2.t':'Find your safe route',
+ 'w2.p':'When danger is near, the app warns you and suggests a green alternative route.',
+ 'w3.t':'Everyone with a dog helps',
+ 'w3.p':'Every report makes the neighbourhood safer for everyone. Try it now.',
+ 'w4.t':'This app is for everyone',
+ 'w.next':'Next ›',
+ 'w.skip':'Skip',
+ 'w.go':'Get started ✔',
+ 'c.dog':'Your dog',
+ 'c.hint':'Complete your profile under My dog',
+ 'c.safe':'Route safe',
+ 'c.danger':'Danger nearby',
+ 'btn.walk':'👣 Start the walk',
+ 'btn.green':'🟢 Show the green alternative route',
+ 'map.hint':'Danger point: tap the map. Reports stay on this device for now.',
+ 'btn.report':'⚠️ Report a dangerous dog at my location',
+ 'd.photo':'Photo of the dog (optional)',
+ 'd.choose':'🖼️ Choose photo',
+ 'd.del':'Delete',
+ 'd.name':'Name of the dog',
+ 'd.breed':'Breed',
+ 'd.age':'Age (years)',
+ 'd.size':'Size',
+ 'd.small':'Small',
+ 'd.medium':'Medium',
+ 'd.large':'Large',
+ 'd.temp':'Character',
+ 'd.t1':'Calm and friendly',
+ 'd.t2':'Fearful',
+ 'd.t3':'Struggles with other dogs',
+ 'd.t4':'Aggressive',
+ 'd.note':'Notes (injured? vaccinated?)',
+ 'd.save':'Save',
+ 'r.title':'Reminders',
+ 'r.hint':'Enter the dates; the app warns you a few days ahead.',
+ 'r.vac':'Next vaccination',
+ 'r.worm':'Next deworming',
+ 'r.groom':'Grooming',
+ 'r.save':'Save reminders',
+ 'o.who':'Who walks the dog?',
+ 'o.adult':'Adult',
+ 'o.teen':'Teenager',
+ 'o.kid':'Child',
+ 'o.nood':'Emergency number',
+ 'o.friend':'Number of a trusted person',
+ 's.keep':'Kept for this moment — works without internet',
+ 's.notlaw':'This app is not a legal adviser.',
+ 's.law2':'Laws differ per country. Consult a legal expert or your own insurer.',
+ 's.check':'After an incident — checklist',
+ 's.check2':'This checklist is the same in most countries, but insurance and claim rules differ.',
+ 's.country':'Country and official body',
+ 's.choose':'Choose your country',
+ 's.appnote':'The app does not judge; it points you to the official body for your country.',
+ 'i.title':'Report an incident (for insurance)',
+ 'i.date':'Date of the incident',
+ 'i.place':'Place of the incident',
+ 'i.what':'What happened?',
+ 'i.save':'Save report',
+ 'i.keep':'Nothing is sent anywhere; reports stay on this device.',
+ 's.call':'📞 Emergency call',
+ 's.share':'📍 Send my location to a trusted person',
+ 's.sosnote':'This app does not call the police automatically; this button dials your local emergency number.',
+ 't.title':'Facts about dogs',
+ 't.h1':'🐶 Understanding dogs',
+ 't.breed':'Your dog’s breed',
+ 't.breed0':'Enter the breed under My dog to see it here.',
+ 't.free':'If a loose dog approaches you',
+ 't.free2':'The same guide is in the Emergency tab, so it is visible at the moment it matters.',
+ 't.free3':'This text is based on general experience; an official source is not attached yet.',
+ 't.body':'Dog body language',
+ 't.body2':'Getting to know your own dog',
+ 't.body3':'Meeting other dogs step by step',
+ 't.soon':'Text from a reliable source is still to come.',
+ 't.soon2':'Text from a reliable source is still to come — the most important part.',
+ 't.h2':'🍖 Food and feeding',
+ 't.f1':'What a dog must not eat',
+ 't.f2':'How much to feed per day',
+ 't.f3':'Changing food',
+ 't.h3':'🩺 Health',
+ 't.notvet':'This app is not a vet.',
+ 't.sym':'Symptom guide — how urgent is it?',
+ 't.sym0':'— Choose a symptom —',
+ 't.photo':'Photo file of the dog',
+ 't.addphoto':'📷 Add photo with date',
+ 't.vac':'Vaccinations and visits',
+ 't.prev':'Prevention: parasites, weight, skin and coat',
+ 't.weather':'Summer heat and winter cold',
+ 't.next':'Coming next',
+ 'f1.c1':'Chocolate and cocoa',
+ 'f1.c2':'Grapes, raisins and currants',
+ 'f1.c3':'Onion, garlic, leek, chives',
+ 'f1.c4':'Xylitol',
+ 'f1.c5':'Alcohol and caffeine',
+ 'f1.c6':'Macadamia nuts, nutmeg, avocado',
+ 'f1.c7':'Cooked bones and bone fragments',
+ 'f1.c8':'Fatty food, leftovers and scraps',
+ 'f1.c9':'Raw potato',
+ 'f1.br':'Sources and further reading:',
+ 'f1.tw':'In doubt, call the vet straight away. Do not wait.',
+ 'f2.a':'Start with the guideline on the packet and weigh the portion every day.',
+ 'f2.b':'A small dog has a small stomach: two or three smaller meals beat one large one.',
+ 'f2.c':'Do not exercise your dog hard right before or after a meal.',
+ 'f2.d':'Always leave water available, but prevent excessive drinking.',
+ 'f2.br':'Source: PDSA (your dog’s diet) and VCA (small dogs).',
+ 'f3.d1':'Day 1–3:',
+ 'f3.d2':'Day 4–10:',
+ 'f3.d3':'Day 10–14:',
+ 'sym.1':'Black patch or bald spot on the skin',
+ 'sym.2':'Intense itching',
+ 'sym.3':'A day of listlessness',
+ 'sym.4':'Vomiting once or twice',
+ 'sym.5':'Not eating for a day or longer',
+ 'sym.6':'Diarrhoea without blood',
+ 'sym.7':'Repeated vomiting or frequent yellow vomit',
+ 'sym.8':'Blood in stool or vomit',
+ 'sym.9':'Laboured breathing or a seizure',
+ 'sym.10':'Swallowed an object, chocolate, onion or grape',
+ 'lvl.low':'Low risk',
+ 'lvl.mid':'Moderate',
+ 'lvl.high':'Urgent',
+ 'bd.1':'Group',
+ 'bd.2':'With children',
+ 'bd.3':'With other dogs',
+ 'bd.4':'Exercise need',
+ 'bd.5':'Size and weight',
+ 'bd.6':'Training need',
+ 'bd.7':'Heat and cold tolerance',
+ 'bd.8':'Coat care',
+ 'bd.9':'Not filled in',
+ 'src.rspca':'RSPCA — toxic food',
+ 'src.aspca':'ASPCA — foods to avoid',
+ 'src.pdsa':'PDSA — poisoning',
+ 'src.avma':'AVMA — household hazards',
+ 'src.pdsa2':'PDSA — your dog’s diet',
+ 'src.vca':'VCA — small breeds',
+ 'src.bf':'PDSA — Bichon Frise',
+ 'alert.title':'Warning distance',
+ 'alert.hint':'How large the green ring around you is. A larger ring warns earlier, but makes a clear route harder to find.',
+ 'poi.age':'Last report: ',
+ 'poi.days':' days ago',
+ 'poi.old':'old',
+ 'poi.del':'Delete',
+ 'home.title':'What do you want to do?',
+ 'home.dog':'My dog',
+ 'home.learn':'Facts',
+ 'home.health':'Health',
+ 'home.sos':'Emergency',
+ 'home.gps':'Location access must be on for warnings. Without it the app cannot follow your position.',
+ 're.title':'Introduction',
+ 're.hint':'The first explanation appears only on first use. Here you can watch it again and change your choice (adult, teenager or child).',
+ 're.btn':'Watch the introduction again',
+ 'step.i1.t':'Turn on your location',
+ 'step.i1.p':'The app asks for your location. Allow it, otherwise it cannot warn you.',
+ 'step.i2.t':'Fill in your dog’s profile',
+ 'step.i2.p':'Add name, breed, size and character. The smaller or sharper your dog, the earlier the warning.',
+ 'step.i3.t':'Look at the ring around you',
+ 'step.i3.p':'Green is calm, orange means watch out, red means danger close by.',
+ 'step.i4.t':'Tap the map to report',
+ 'step.i4.p':'Saw a loose or aggressive dog, or a closed road? Tap that spot and choose the type.',
+ 'step.i5.t':'Walk your round',
+ 'step.i5.p':'With Start the walk the app follows you and warns you on the way.',
+ 'step.i6.t':'Choose another route',
+ 'step.i6.p':'When it turns red the green route button appears and draws a short way around the danger.',
+ 'step.i7.t':'In an emergency: one tap',
+ 'step.i7.p':'The Emergency tab has the call button, the guide for loose dogs and the checklist after an incident.',
+ 'k1.t':'Location on',
+ 'k1.p':'Switch it on. Otherwise the app does not know where you are.',
+ 'k2.t':'Tell about your dog',
+ 'k2.p':'Fill in the name and how big the dog is.',
+ 'k3.t':'Green is good',
+ 'k3.p':'Green means all is calm. Keep walking.',
+ 'k4.t':'Red is stop',
+ 'k4.p':'Red means do not walk here. Turn back and tell a grown-up.',
+ 'go.title':'Before you go out',
+ 'go.hint':'Tick what you have with you. Your ticks are remembered.',
+ 'go.law':'Note: in most countries a leash and an identification tag are required in public space. Exact fines differ per country and are not listed here yet, because the official source still has to be added.',
+ 'beh.title':'Out and about with your dog',
+ 'beh.1':'Pick up after your dog. In most places this is required and it keeps the neighbourhood liveable.',
+ 'beh.2':'Keep your dog short when children, cyclists or other dogs come near.',
+ 'beh.3':'A loose dog coming at you? Do not stand still, do not run, and step back calmly. The full guide is in the Emergency tab.',
+ 'beh.4':'As the owner you are responsible for damage your dog causes. In an attack, exchange name, address and number.',
+ 'beh.5':'In doubt? Cross to the other side of the street. That is attentiveness, not weakness.',
+ 're.read':'This is the introduction. Choose at the bottom who walks the dog: adult, teenager or child.',
+ 'ghost.ok':'Saved ✅'
+ },
+ de:{
+  _name:'Deutsch',_dir:'ltr',
+  'app.title':'Sichere Hunderoute',
+  'nav.map':'Karte','nav.dog':'Mein Hund','nav.owner':'Ich','nav.sos':'Notfall','nav.learn':'Tipps',
+  'hdr.theme':'Tag- und Nachtmodus','hdr.cb':'Farbenblindmodus','hdr.a11y':'Blindenmodus','hdr.lang':'Sprache',
+  'map.safe':'Route sicher','map.danger':'Gefahr in der Nähe','map.walk':'Spaziergang starten',
+  'map.green':'Grüne Alternativroute zeigen','map.report':'Gefährlichen Hund an meinem Standort melden',
+  'map.hint':'Gefahrenpunkt: auf die Karte tippen. Meldungen bleiben vorerst auf diesem Gerät.',
+  'warn.danger':'Gefahr in ','warn.blocked':'Straße gesperrt in ','warn.meter':' m: ',
+  'warn.advice.d':'Wähle einen anderen Weg und bleib aus dem roten Kreis.',
+  'warn.advice.w':'Setze diesen Weg nicht fort; nimm einen anderen.',
+  'route.safe':'Die grüne Route ist sicher.','route.unsafe':'Grüne Route vorgeschlagen, aber Gefahr in ',
+  'route.from':' m Entfernung.','route.recalc':'Grüne Route neu berechnen',
+  'sos.call':'Notruf','sos.share':'Meinen Standort an eine Vertrauensperson senden',
+  'ghost.ok':'Gespeichert ✅'
+ },
+ fr:{
+  _name:'Français',_dir:'ltr',
+  'app.title':'Itinéraire sûr pour chien',
+  'nav.map':'Carte','nav.dog':'Mon chien','nav.owner':'Moi','nav.sos':'Urgence','nav.learn':'Conseils',
+  'hdr.theme':'Mode jour et nuit','hdr.cb':'Mode daltonien','hdr.a11y':'Mode aveugle','hdr.lang':'Langue',
+  'map.safe':'Itinéraire sûr','map.danger':'Danger proche','map.walk':'Commencer la promenade',
+  'map.green':'Afficher l’itinéraire vert','map.report':'Signaler un chien dangereux à ma position',
+  'map.hint':'Point de danger : touchez la carte. Les signalements restent sur cet appareil.',
+  'warn.danger':'Danger à ','warn.blocked':'Route fermée à ','warn.meter':' m : ',
+  'warn.advice.d':'Choisissez un autre chemin et évitez le cercle rouge.',
+  'warn.advice.w':'Ne continuez pas sur ce chemin ; prenez-en un autre.',
+  'route.safe':'L’itinéraire vert est sûr.','route.unsafe':'Itinéraire vert proposé, mais danger à ',
+  'route.from':' m de cet itinéraire.','route.recalc':'Recalculer l’itinéraire vert',
+  'sos.call':'Appel d’urgence','sos.share':'Envoyer ma position à une personne de confiance',
+  'route.safe':'L’itinéraire vert est sûr.','route.clash':'Cet itinéraire croise un danger : encore ','route.meter':' m.','route.len':'Distance : ','route.min':'  ·  Durée : ','route.minu':' min  ·  ','route.checks':' points vérifiés','route.nogps':'Votre position n’est pas encore connue.','route.offline':'Itinéraire proposé sans calcul en ligne.',
+ 'map.nearby':'À proximité',
+ 'alert.title':'Distance d’alerte',
+ 'alert.hint':'La taille de l’anneau vert autour de vous. Plus grand signifie alerte plus tôt, mais un itinéraire libre plus difficile.',
+ 'poi.age':'Dernier signalement : ',
+ 'poi.days':' jours',
+ 'poi.old':'ancien',
+ 'poi.del':'Supprimer',
+ 'home.title':'Que veux-tu faire ?',
+ 'home.dog':'Mon chien',
+ 'home.learn':'Conseils',
+ 'home.health':'Santé',
+ 'home.sos':'Urgence',
+ 'home.gps':'L’accès à la position doit être activé pour les alertes. Sans cela, l’app ne peut pas suivre votre position.',
+ 're.title':'Introduction',
+ 're.hint':'La première explication n’apparaît qu’à la première utilisation. Ici, vous pouvez la revoir et changer votre choix (adulte, adolescent ou enfant).',
+ 're.btn':'Revoir l’introduction',
+ 'ghost.ok':'Enregistré ✅'
+ },
+ es:{
+  _name:'Español',_dir:'ltr',
+  'app.title':'Ruta segura para perros',
+  'nav.map':'Mapa','nav.dog':'Mi perro','nav.owner':'Yo','nav.sos':'Emergencia','nav.learn':'Consejos',
+  'hdr.theme':'Modo día y noche','hdr.cb':'Modo daltonismo','hdr.a11y':'Modo invidente','hdr.lang':'Idioma',
+  'map.safe':'Ruta segura','map.danger':'Peligro cerca','map.walk':'Empezar el paseo',
+  'map.green':'Mostrar la ruta verde alternativa','map.report':'Reportar un perro peligroso en mi posición',
+  'map.hint':'Punto de peligro: toca el mapa. Los reportes quedan en este dispositivo.',
+  'warn.danger':'Peligro a ','warn.blocked':'Calle cortada a ','warn.meter':' m: ',
+  'warn.advice.d':'Elige otra ruta y evita el círculo rojo.',
+  'warn.advice.w':'No sigas por esta ruta; toma otro camino.',
+  'route.safe':'La ruta verde es segura.','route.unsafe':'Ruta verde propuesta, pero peligro a ',
+  'route.from':' m de esta ruta.','route.recalc':'Recalcular la ruta verde',
+  'sos.call':'Llamada de emergencia','sos.share':'Enviar mi ubicación a una persona de confianza',
+  'route.safe':'La ruta verde es segura.','route.clash':'Esta ruta cruza peligro: quedan ','route.meter':' m.','route.len':'Distancia: ','route.min':'  ·  Tiempo: ','route.minu':' min  ·  ','route.checks':' puntos revisados','route.nogps':'Tu ubicación aún no se conoce.','route.offline':'Ruta propuesta sin cálculo en línea.',
+ 'map.nearby':'Cerca',
+ 'alert.title':'Distancia de aviso',
+ 'alert.hint':'El tamaño del anillo verde a tu alrededor. Mayor avisa antes, pero cuesta más encontrar ruta libre.',
+ 'poi.age':'Último reporte: ',
+ 'poi.days':' días',
+ 'poi.old':'antiguo',
+ 'poi.del':'Eliminar',
+ 'home.title':'¿Qué quieres hacer?',
+ 'home.dog':'Mi perro',
+ 'home.learn':'Consejos',
+ 'home.health':'Salud',
+ 'home.sos':'Emergencia',
+ 'home.gps':'El acceso a la ubicación debe estar activo para los avisos. Sin él, la app no puede seguir tu posición.',
+ 're.title':'Introducción',
+ 're.hint':'La primera explicación solo aparece la primera vez. Aquí puedes verla de nuevo y cambiar tu elección (adulto, adolescente o niño).',
+ 're.btn':'Ver la introducción otra vez',
+ 'ghost.ok':'Guardado ✅'
+ },
+ fa:{
+  _name:'فارسی',_dir:'rtl',
+  'app.title':'مسیر امن سگ',
+  'nav.map':'نقشه','nav.dog':'سگ من','nav.owner':'من','nav.sos':'اضطراری','nav.learn':'دانستنی',
+  'hdr.theme':'حالت روز و شب','hdr.cb':'حالت کوررنگی','hdr.a11y':'حالت نابینا','hdr.lang':'زبان',
+  'map.safe':'مسیر امن','map.danger':'خطر نزدیک','map.walk':'شروع قدم‌زدن',
+  'map.green':'نشان دادن مسیر سبز جایگزین','map.report':'گزارش سگ خطرناک در موقعیت فعلی من',
+  'map.hint':'نقطه‌ی خطر: روی نقشه انگشت بزنید. گزارش‌ها فعلاً روی همین گوشی ذخیره می‌شوند.',
+  'warn.danger':'خطر در ','warn.blocked':'راه بسته در ','warn.meter':' متری: ',
+  'warn.advice.d':'مسیر دیگری انتخاب کنید و از دایره قرمز دور شوید.',
+  'warn.advice.w':'این مسیر را ادامه ندهید و از راه دیگری بروید.',
+  'route.safe':'مسیر سبز امن است.','route.unsafe':'مسیر سبز پیشنهاد شده، ولی یک نقطه خطر در ',
+  'route.from':' متری این مسیر است.','route.recalc':'مسیر سبز را دوباره حساب کن',
+  'sos.call':'تماس اضطراری','sos.share':'ارسال موقعیت من به فرد مورد اعتماد',
+  'route.safe':'مسیر سبز امن است.','route.clash':'این مسیر با خطر برخورد دارد: ','route.meter':' متر فاصله.','route.len':'مسافت: ','route.min':'  ·  زمان: ','route.minu':' دقیقه  ·  ','route.checks':' نقطه بررسی شد','route.nogps':'موقعیت شما هنوز مشخص نیست.','route.offline':'مسیر بدون محاسبه‌ی آنلاین پیشنهاد شد.',
+ 'map.nearby':'نزدیک',
+ 'ui.pick':'انتخاب زبان',
+ 'ui.close':'بستن',
+ 'nav.map':'نقشه',
+ 'nav.dog':'سگ من',
+ 'nav.owner':'من',
+ 'nav.sos':'اضطراری',
+ 'nav.learn':'دانستنی',
+ 'w1.t':'پیش از هر قدم، این اپ همراهت است',
+ 'w1.p':'نقشه‌ی محله‌ات را ببین و بدان کجا سگ آزاد یا پرخاشگر گزارش شده است. سگت را امن بیرون ببر.',
+ 'w2.t':'مسیر امنت را پیدا کن',
+ 'w2.p':'وقتی خطری نزدیک باشد، اپ هشدار می‌دهد و یک مسیر سبز جایگزین پیشنهاد می‌کند.',
+ 'w3.t':'هر کسی سگ دارد، کمک می‌کند',
+ 'w3.p':'هر گزارش تو، محله را برای همه امن‌تر می‌کند. همین حالا امتحان کن.',
+ 'w4.t':'این اپ برای همه است',
+ 'w.next':'بعدی ›',
+ 'w.skip':'رد کن',
+ 'w.go':'شروع کنیم ✔',
+ 'c.dog':'سگ شما',
+ 'c.hint':'پروفایل را در تب «سگ من» کامل کن',
+ 'c.safe':'مسیر امن',
+ 'c.danger':'خطر نزدیک',
+ 'btn.walk':'👣 شروع قدم‌زدن',
+ 'btn.green':'🟢 نشان دادن مسیر سبز جایگزین',
+ 'map.hint':'نقطه‌ی خطر: روی نقشه انگشت بزن. گزارش‌ها فعلاً روی همین گوشی می‌مانند.',
+ 'btn.report':'⚠️ گزارش سگ خطرناک در موقعیت فعلی من',
+ 'd.photo':'عکس سگ (اختیاری)',
+ 'd.choose':'🖼️ انتخاب عکس',
+ 'd.del':'حذف',
+ 'd.name':'نام سگ',
+ 'd.breed':'نژاد',
+ 'd.age':'سن (سال)',
+ 'd.size':'اندازه',
+ 'd.small':'کوچک',
+ 'd.medium':'متوسط',
+ 'd.large':'بزرگ',
+ 'd.temp':'اخلاق',
+ 'd.t1':'آرام و دوستانه',
+ 'd.t2':'ترسو',
+ 'd.t3':'با سگ‌های دیگر مشکل دارد',
+ 'd.t4':'پرخاشگر',
+ 'd.note':'توضیحات (آسیب‌دیده؟ واکسن؟)',
+ 'd.save':'ذخیره',
+ 'r.title':'یادآورها',
+ 'r.hint':'تاریخ‌ها را وارد کن تا اپ چند روز قبل خبر بدهد.',
+ 'r.vac':'واکسن بعدی',
+ 'r.worm':'قرص ضد انگل بعدی',
+ 'r.groom':'آرایش / کوتاه کردن مو',
+ 'r.save':'ذخیره‌ی یادآورها',
+ 'o.who':'چه کسی سگ را بیرون می‌برد؟',
+ 'o.adult':'بزرگسال',
+ 'o.teen':'نوجوان',
+ 'o.kid':'کودک',
+ 'o.nood':'شماره اضطراری',
+ 'o.friend':'شماره یک نفر مورد اعتماد',
+ 's.keep':'برای همین لحظه — بدون نیاز به اینترنت',
+ 's.notlaw':'این اپ مشاور حقوقی نیست.',
+ 's.law2':'قانون هر کشور فرق دارد. با کارشناس حقوقی یا بیمه‌ی خودت مشورت کن.',
+ 's.check':'بعد از حادثه — چک‌لیست',
+ 's.check2':'این چک‌لیست در بیشتر کشورها یکی است، ولی مقررات بیمه و شکایت فرق دارد.',
+ 's.country':'کشور و مرجع رسمی',
+ 's.choose':'کشورت را انتخاب کن',
+ 's.appnote':'اپ خودش حکم نمی‌دهد؛ فقط تو را به مرجع رسمی خودت وصل می‌کند.',
+ 'i.title':'گزارش حادثه (برای بیمه)',
+ 'i.date':'تاریخ حادثه',
+ 'i.place':'محل حادثه',
+ 'i.what':'چه اتفاقی افتاد؟',
+ 'i.save':'ذخیره‌ی گزارش',
+ 'i.keep':'هیچ چیزی فرستاده نمی‌شود؛ گزارش‌ها روی همین گوشی می‌مانند.',
+ 's.call':'📞 تماس اضطراری',
+ 's.share':'📍 ارسال موقعیت من به فرد مورد اعتماد',
+ 's.sosnote':'این اپ خودکار به پلیس وصل نمی‌شود؛ این دکمه شماره‌ی اضطراری گوشی را می‌گیرد.',
+ 't.title':'دانستنی‌های سگ',
+ 't.h1':'🐶 شناخت سگ',
+ 't.breed':'شناخت نژاد سگ شما',
+ 't.breed0':'نام نژاد را در تب «سگ من» بنویس تا اینجا مشخص شود.',
+ 't.free':'اگر سگ آزاد به تو نزدیک شد',
+ 't.free2':'همین راهنما در تب «اضطراری» هم هست تا در لحظه‌ی برخورد در دید باشد.',
+ 't.free3':'این متن از تجربه‌ی عمومی نوشته شده، ولی هنوز منبع رسمی ندارد.',
+ 't.body':'زبان بدن سگ',
+ 't.body2':'چطور سگ خود را بهتر بشناسیم',
+ 't.body3':'آشنایی تدریجی با سگ‌های دیگر',
+ 't.soon':'متن از منبع معتبر در انتظار.',
+ 't.soon2':'متن از منبع معتبر در انتظار — مهم‌ترین بخش.',
+ 't.h2':'🍖 غذا و تغذیه',
+ 't.f1':'چه چیزی سگ نباید بخورد',
+ 't.f2':'مقدار غذا در روز',
+ 't.f3':'عوض کردن غذا',
+ 't.h3':'🩺 سلامت',
+ 't.notvet':'این اپ دامپزشک نیست.',
+ 't.sym':'راهنمای علائم — چقدر فوری است؟',
+ 't.sym0':'— انتخاب علامت —',
+ 't.photo':'پرونده‌ی عکس سگ',
+ 't.addphoto':'📷 افزودن عکس با تاریخ',
+ 't.vac':'واکسن‌ها و وقت‌های مراجعه',
+ 't.prev':'پیشگیری: انگل، وزن، پوست و مو',
+ 't.weather':'گرمای تابستان و سردی زمستان',
+ 't.next':'بخش‌های بعدی',
+ 'f1.c1':'شکلات و کاکائو',
+ 'f1.c2':'انگور، کشمش، سودانی و مویز',
+ 'f1.c3':'پیاز، سیر، تره‌فرنگی، تره',
+ 'f1.c4':'زایلیتول',
+ 'f1.c5':'الکل و کافئین',
+ 'f1.c6':'ماکادمیا، جوز هندی، آووکادو',
+ 'f1.c7':'استخوان پخته و خرده‌استخوان',
+ 'f1.c8':'غذای چرب، باقیمانده و ته‌مانده',
+ 'f1.c9':'سیب‌زمینی خام',
+ 'f1.br':'منابع و توضیح بیشتر:',
+ 'f1.tw':'در شک، همین حالا به دامپزشک زنگ بزن. منتظر نمان.',
+ 'f2.a':'با راهنمای روی بسته شروع کن و هر روز وعده را وزن کن.',
+ 'f2.b':'سگ کوچک معده‌ی کوچک دارد: دو یا سه وعده‌ی کوچک بهتر از یک وعده‌ی بزرگ.',
+ 'f2.c':'بلافاصله پیش یا پس از غذا سگ را به فعالیت شدید نبر.',
+ 'f2.d':'همیشه آب در دسترس باشد، ولی مانع نوشیدن افراطی شو.',
+ 'f2.br':'منبع: PDSA (تغذیه‌ی سگ) و VCA (سگ‌های کوچک).',
+ 'f3.d1':'روز ۱ تا ۳:',
+ 'f3.d2':'روز ۴ تا ۱۰:',
+ 'f3.d3':'روز ۱۰ تا ۱۴:',
+ 'sym.1':'لکه‌ی سیاه یا جای بی‌مو روی پوست',
+ 'sym.2':'خارش شدید پوست',
+ 'sym.3':'یک روز بی‌حال و کم‌تحرک',
+ 'sym.4':'یک یا دو بار استفراغ',
+ 'sym.5':'یک روز یا بیشتر غذا نخوردن',
+ 'sym.6':'اسهال بدون خون',
+ 'sym.7':'استفراغ پشت‌سرهم یا استفراغ زرد مکرر',
+ 'sym.8':'خون در مدفوع یا استفراغ',
+ 'sym.9':'نفس سخت یا تشنج',
+ 'sym.10':'بلعیدن شیء، شکلات، پیاز یا انگور',
+ 'lvl.low':'کم‌خطر',
+ 'lvl.mid':'متوسط',
+ 'lvl.high':'فوری',
+ 'bd.1':'گروه',
+ 'bd.2':'با کودکان',
+ 'bd.3':'با سگ‌های دیگر',
+ 'bd.4':'نیاز به ورزش',
+ 'bd.5':'اندازه و وزن',
+ 'bd.6':'نیاز به آموزش',
+ 'bd.7':'تحمل گرما و سرما',
+ 'bd.8':'مراقبت مو',
+ 'bd.9':'ثبت نشده',
+ 'src.rspca':'RSPCA — غذای سمی',
+ 'src.aspca':'ASPCA — غذاهای ممنوع',
+ 'src.pdsa':'PDSA — مسمومیت',
+ 'src.avma':'AVMA — خطرهای خانه',
+ 'src.pdsa2':'PDSA — تغذیه‌ی سگ',
+ 'src.vca':'VCA — نژادهای کوچک',
+ 'src.bf':'PDSA — Bichon Frise',
+ 'alert.title':'فاصله‌ی هشدار',
+ 'alert.hint':'اندازه‌ی حلقه‌ی سبز دور تو. بزرگ‌تر یعنی زودتر هشدار می‌دهد، ولی پیدا کردن مسیر بی‌خطر سخت‌تر می‌شود.',
+ 'poi.age':'آخرین گزارش: ',
+ 'poi.days':' روز پیش',
+ 'poi.old':'قدیمی',
+ 'poi.del':'حذف',
+ 'home.title':'چه کاری می‌خواهی بکنی؟',
+ 'home.dog':'سگ من',
+ 'home.learn':'دانستنی',
+ 'home.health':'سلامت',
+ 'home.sos':'اضطراری',
+ 'home.gps':'برای هشدارها باید دسترسی به موقعیت روشن باشد. بدون آن، اپ نمی‌تواند موقعیت تو را دنبال کند.',
+ 're.title':'معرفی اپ',
+ 're.hint':'توضیح اولیه فقط بار اول نشان داده می‌شود. اینجا می‌توانی دوباره ببینی‌اش و انتخاب خودت را عوض کنی (بزرگسال، نوجوان یا کودک).',
+ 're.btn':'دیدن دوباره‌ی معرفی',
+ 'step.i1.t':'موقعیت را روشن کن',
+ 'step.i1.p':'اپ اجازه‌ی موقعیت می‌خواهد. اجازه بده، وگرنه نمی‌داند کجایی و هشدار نمی‌دهد.',
+ 'step.i2.t':'پروفایل سگت را پر کن',
+ 'step.i2.p':'نام، نژاد، اندازه و اخلاق. هر چه سگ کوچک‌تر یا تندتر باشد، زودتر هشدار می‌آید.',
+ 'step.i3.t':'حلقه‌ی دور خودت را ببین',
+ 'step.i3.p':'سبز یعنی آرام، نارنجی یعنی حواس‌جمع باش، قرمز یعنی خطر نزدیک است.',
+ 'step.i4.t':'روی نقشه بزن و گزارش بده',
+ 'step.i4.p':'سگ ول یا پرخاشگر دیدی، یا راه بسته بود؟ روی همان نقطه بزن و نوعش را انتخاب کن.',
+ 'step.i5.t':'قدم بزن',
+ 'step.i5.p':'با دکمه‌ی شروع قدم‌زدن، اپ همراهت می‌ماند و در راه هشدار می‌دهد.',
+ 'step.i6.t':'یک مسیر دیگر انتخاب کن',
+ 'step.i6.p':'در حالت قرمز، دکمه‌ی مسیر سبز می‌آید و یک راه کوتاه دور خطر می‌کشد.',
+ 'step.i7.t':'در خطر: یک لمس',
+ 'step.i7.p':'در تب اضطراری، دکمه‌ی تماس، راهنمای سگ ول و چک‌لیست بعد از حادثه هست.',
+ 'k1.t':'موقعیت روشن',
+ 'k1.p':'دکمه را روشن کن. وگرنه اپ نمی‌داند کجایی.',
+ 'k2.t':'از سگت بگو',
+ 'k2.p':'نام و اندازه‌ی سگ را بنویس.',
+ 'k3.t':'سبز خوب است',
+ 'k3.p':'سبز یعنی همه‌چیز آرام است. راهت را برو.',
+ 'k4.t':'قرمز یعنی بایست',
+ 'k4.p':'قرمز یعنی از اینجا نرو. برگرد و به یک بزرگ‌تر بگو.',
+ 'go.title':'پیش از بیرون رفتن',
+ 'go.hint':'هر چه همراهت هست تیک بزن. تیک‌ها ذخیره می‌شوند.',
+ 'go.law':'توجه: در بیشتر کشورها، بند و پلاک شناسایی روی قلاده در فضای عمومی اجباری است. مقدار جریمه در هر کشور فرق دارد و اینجا نیامده، چون منبع رسمی‌اش باید اضافه شود.',
+ 'beh.title':'در راه با سگت',
+ 'beh.1':'زباله‌ی سگت را جمع کن. در بیشتر جاها اجباری است و محله را قابل زندگی نگه می‌دارد.',
+ 'beh.2':'وقتی کودک، دوچرخه‌سوار یا سگ دیگری نزدیک می‌شود، سگت را کوتاه نگه دار.',
+ 'beh.3':'سگ ول به تو نزدیک شد؟ نایست، فرار نکن، آرام عقب برو. راهنمای کامل در تب اضطراری است.',
+ 'beh.4':'تو به‌عنوان صاحب سگ مسئول خسارتی هستی که سگت وارد می‌کند. در صورت حمله، نام و آدرس و شماره را رد و بدل کن.',
+ 'beh.5':'شک داری؟ به آن طرف خیابان برو. این احتیاط است، نه ضعف.',
+ 're.read':'این معرفی اپ است. پایین انتخاب کن چه کسی با سگ بیرون می‌رود: بزرگسال، نوجوان یا کودک.',
+ 'ghost.ok':'ذخیره شد ✅'
+ }
+};
+function T(k){const L=I18N[lang]||I18N.nl;return L[k]!==undefined?L[k]:(I18N.nl[k]!==undefined?I18N.nl[k]:k)}
+let lang=localStorage.getItem('lang')||'nl';
+function applyLang(){
+  const L=I18N[lang];if(!L)return;
+  document.documentElement.lang=lang;
+  document.documentElement.dir=L._dir||'ltr';
+  document.title=T('app.title');
+  const h1=document.querySelector('header h1');if(h1)h1.textContent=T('app.title');
+  document.querySelectorAll('nav button').forEach(b=>{b.textContent=T('nav.'+b.dataset.t);b.setAttribute('aria-label',T('nav.'+b.dataset.t))});
+  const set=(id,k)=>{const e=$(id);if(e)e.textContent=T(k)};
+  const setA=(id,k)=>{const e=$(id);if(e)e.setAttribute('aria-label',T(k))};
+  set('walkBtn','map.walk');setA('walkBtn','map.walk');
+  $('walkBtn').innerHTML='👣 '+T('map.walk');
+  $('greenBtn').textContent='🟢 '+T('map.green');setA('greenBtn','map.green');
+  $('report').textContent='⚠️ '+T('map.report');setA('report','map.report');
+  set('cstatus',null); // status text is set by setStatus()
+  setStatus(!!lastNear);
+  $('call').textContent='📞 '+T('sos.call');setA('call','sos.call');
+  document.querySelector('#sos-s .btn.org').textContent='📍 '+T('sos.share');
+  $('theme').title=T('hdr.theme');$('cbmode').title=T('hdr.cb');$('a11y').title=T('hdr.a11y');$('lang').title=T('hdr.lang');
+  const hint=document.querySelector('#map-s small.hint');if(hint)hint.textContent=T('map.hint');
+  document.querySelectorAll('.wslide h2').forEach((h,i)=>{});
+  localStorage.setItem('lang',lang);
+}
+function langName(code){return (I18N[code]&&I18N[code]._name)||code}
+function openLang(){
+  const box=$('langlist');
+  box.innerHTML=Object.keys(I18N).map(c=>
+    '<button class="btn '+(c==lang?'go':'ghost')+'" style="margin:0 0 8px;padding:14px;text-align:left" '+
+    'onclick="setLang(\''+c+'\')">'+langName(c)+
+    (c==lang?' ✓':'')+'</button>').join('');
+  $('langpick').style.display='flex';
+}
+function closeLang(){$('langpick').style.display='none'}
+function setLang(c){lang=c;applyLang();closeLang()}
+$('lang').onclick=openLang;
+$('langpick').onclick=e=>{if(e.target.id=='langpick')closeLang()};
+let lastNear=null;
+
+function setStatus(danger,lvl){
+  lastNear=!!danger;
+  const s=$('cstatus');
+  const level=lvl||(danger?'danger':'safe');
+  s.textContent=level=='danger'?T('map.danger'):(level=='warn'?T('map.nearby'):T('map.safe'));
+  s.className='status '+(level=='safe'?'ok':(level=='warn'?'warnchip':'bad'));
+}
+function B(lat,lng){return {lat:+lat.toFixed(5),lng:+lng.toFixed(5)}}
+function safeRoute(){
+  if(!me){alert(T('route.nogps'));return}
+  const R=110;                       // veilige afstand tot elk gevaarpunt (meter)
+  // Kort doel: ongeveer 300 m verder, in de richting waarin de hond het veiligst kan
+  const step=0.0027;
+  let bestDir=null,bestClear=-1;
+  for(let a=0;a<8;a++){                     // acht richtingen proberen
+    const ang=a*Math.PI/4;
+    const c={lat:me.lat+step*Math.cos(ang),lng:me.lng+step*Math.sin(ang)};
+    let worst=999;
+    if(reports.length){
+      const N=10;
+      for(let i=0;i<=N;i++){
+        const p={lat:me.lat+(c.lat-me.lat)*i/N,lng:me.lng+(c.lng-me.lng)*i/N};
+        reports.forEach(r=>{const d=dist(p,r);if(d<worst)worst=d});
+      }
+    }
+    if(worst>bestClear){bestClear=worst;bestDir=c}
+  }
+  const dest=bestDir||{lat:me.lat+step,lng:me.lng};
+  const clear=bestClear>=R;
+  if(detourObj)map.removeLayer(detourObj);
+  const cs=getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+  detourObj=L.polyline([[me.lat,me.lng],[dest.lat,dest.lng]],{color:cs,weight:7,opacity:.95}).addTo(map);
+  const m=Math.round(dist(me,dest));
+  const al=$('alert');al.style.display='block';
+  say(clear?T('route.safe'):(T('route.clash')+Math.round(bestClear)+T('route.meter')));
+  al.innerHTML=(clear?'🟢 '+T('route.safe'):'🟠 '+T('route.clash')+Math.round(bestClear)+T('route.meter'))
+    +'<br><small style="opacity:.9">'+T('route.len')+(m/1000).toFixed(2)+' km · '+T('route.checks')+reports.length+'</small>'
+    +'<br><button class="btn" style="background:#fff;color:var(--green)" onclick="safeRoute()">🔄 '+T('route.recalc')+'</button>';
+  map.fitBounds([[me.lat,me.lng],[dest.lat,dest.lng]],{padding:[60,60],maxZoom:17});
+}
+$('greenBtn').onclick=safeRoute;
+function goTab(t){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  const b=document.querySelector('nav button[data-t="'+t+'"]');
+  if(b)b.classList.add('on');
+  const s=$(t+'-s'); if(s)s.classList.add('on');
+  if(t=='map')setTimeout(()=>map.invalidateSize(),120);
+  window.scrollTo(0,0);
+}
+function shareLoc(){
+  if(!me)return alert('Locatie nog niet bekend.');
+  const url='https://maps.google.com/?q='+me.lat+','+me.lng,msg='Help! Mijn locatie: '+url;
+  if(navigator.share)navigator.share({text:msg});else prompt('Kopieer en verstuur deze tekst:',msg)
+}
+// ---- locatie ----
+let marker;
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{
+  me={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(!marker)marker=L.marker([me.lat,me.lng]).addTo(map).bindPopup('Je bent hier');else marker.setLatLng([me.lat,me.lng]);
+  if(first){map.setView([me.lat,me.lng],16);first=false}
+  const radius=ringRadius();
+  const lvl=drawRing();
+  draw();
+  $('greenBtn').style.display=(lvl=='safe')?'none':'block';
+  const near=reports.filter(r=>dist(me,r)<radius).sort((a,b)=>dist(me,a)-dist(me,b))[0];
+  const al=$('alert');
+  if(near){const w=kindOf(near.type)=='work';
+    const d=Math.round(dist(me,near));
+    const msg=(w?T('warn.blocked'):T('warn.danger'))+d+T('warn.meter')+near.type;
+    alertBox(msg+'<br>'+(w?T('warn.advice.w'):T('warn.advice.d')));
+    anon(msg+'. '+(w?'Vervolg deze route niet.':'Kies een andere route.'));
+    say(msg);
+    buzz(d<80?[500,150,500,150,500]:[400]);}
+  else{al.style.display='none';if(detourObj){map.removeLayer(detourObj);detourObj=null}}
+  setStatus(!!near,lvl);
+},e=>alert('Zet locatietoegang aan voor routewaarschuwingen.'),{enableHighAccuracy:true});
+
+pruneOld();loadProfile();drawShots();drawRem();draw();drawGo();
+$('emergGuideBody').innerHTML=EMERG_GUIDE;
+$('learnGuide').innerHTML=EMERG_GUIDE;
+const savedC=localStorage.getItem('country');if(savedC&&LAW[savedC])$('country').value=savedC;
+drawLaw();drawInc();breedBox();loadAlertRadius();applyLang();
+</script>
+</body>
+</html>
